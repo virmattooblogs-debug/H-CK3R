@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two-player ping pong</title>
+<meta name="claude:search" content="A two-player ping pong (table tennis) game for one shared keyboard. One player moves with W and E and hits with Q; the other moves with the left and right arrows and hits with the up arrow. Top-down blue table in a wooden-floored arena with side boards with a black bat and a red bat. Two players seen from above hold the bats. Winning points and hitting the ball through gold coins earns money for a shop of eight rackets. Each has a special ability, such as a fireball or a freeze, that charges up with every hit. Players can also awaken into one of six anime-style forms, and spend game coins to summon characters, flows and pets of different rarity. Named accounts on the device keep coins, items and wins, with save codes to move them. First to 11, win by 2. Similar to Pong, but you must time each swing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d1a16;--red:#c92a2a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#cf9a5e;color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;touch-action:manipulation}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  width:100%;max-width:760px;margin:auto;padding:10px 16px}
+.score{font-weight:800;font-size:44px;line-height:1;display:flex;align-items:center;gap:10px}
+.score i{width:22px;height:22px;border-radius:50%;background:var(--ink)}
+.score.red i{background:var(--red)}
+canvas{width:100%;height:100%;object-fit:contain;display:block}
+button{font:inherit;min-width:46px;min-height:44px;padding:4px 10px;border:0;border-radius:9px;
+  background:var(--ink);color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
+.red button{background:var(--red)}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.who{display:flex;align-items:center;gap:10px}
+.who b{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+@media(max-width:560px){.who{display:grid;gap:4px}.red .who{justify-items:end}.who b{max-width:90px}}
+#acc{width:min(720px,calc(100% - 24px))}
+#people{display:grid;gap:10px;padding:16px}
+.person,.panel{background:#fff;color:var(--ink);border-radius:12px;padding:12px;display:grid;gap:10px}
+.panel{margin:0 16px 16px}
+.person h3,.panel h3{margin:0;font-size:20px;overflow-wrap:anywhere}
+.person p,.panel p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .r{background:var(--red)}.row .plain{background:#e9e2d4;color:var(--ink)}
+.row button:disabled{opacity:.5;cursor:default}.row button.on{opacity:1;box-shadow:inset 0 0 0 3px #ffd34d}
+input,textarea{font:inherit;color:var(--ink);background:#fff;border:2px solid #8a8376;border-radius:9px;min-height:44px;padding:8px 12px;flex:1 1 200px;width:100%}
+textarea{height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,.person button:focus-visible,.panel button:focus-visible{outline:3px solid #1d5fae;outline-offset:2px}
+#note{margin:0;padding:12px 16px 0;font-weight:800}#note:empty{display:none}
+#sum{width:min(960px,calc(100% - 24px))}
+.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:12px 16px}
+.banners .panel{margin:0;align-content:space-between}
+.pick{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
+.pick button:last-child{background:var(--red)}.pick .on{box-shadow:0 0 0 3px #ffd34d}
+#got{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 16px}#got:empty{display:none}
+#got .item{flex:0 1 170px;animation:pop .45s backwards cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#got .item{animation:none}}
+.tag{font-size:14px;font-weight:800;border-radius:6px;padding:2px 10px;background:var(--tag);color:var(--tagink,#fff)}
+.item.locked canvas{filter:brightness(0);opacity:.22}
+.item .row{justify-content:center}
+.menu button,#close,#accclose,#sumclose{background:#fff;color:var(--ink);padding-inline:16px}
+[data-power]{background:linear-gradient(90deg,#a86a00 var(--f,0%),#5a5348 0)!important}
+[data-power].full{background:#ffe27a!important;color:var(--ink);box-shadow:0 0 0 3px #fff}
+@media(max-width:800px){footer .keys{display:grid;grid-template-columns:repeat(6,auto)}.keys button{grid-column:span 2}.keys [data-power]{grid-column:span 3}}
+@media(max-width:480px){footer .keys{gap:4px}footer .keys button{font-size:14px;padding:4px 5px;min-width:0}header,footer{padding-inline:10px}}
+h3{margin:8px 16px 0;font-size:24px;line-height:1.1;font-weight:800}h3+p{margin:4px 16px 0}
+.side{display:grid;gap:4px}.side.red{justify-items:end}
+.coins{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:18px;line-height:1}
+.coins::before{content:"";width:16px;height:16px;border-radius:50%;background:#ffe27a;border:3px solid #a86a00}
+dialog{width:min(960px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:0;border-radius:16px;
+  background:#1d5fae;color:#fff;overflow:auto}
+dialog::backdrop{background:#1d1a16b0}
+.top{position:sticky;top:0;background:#173f70;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+h2{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+.wallets{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px 0}
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 16px 16px}
+@media(min-width:800px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.item .buy{grid-template-columns:1fr}}
+.item{background:#fff;color:var(--ink);border-radius:12px;padding:12px;display:grid;gap:6px;justify-items:center;text-align:center;align-content:space-between}
+.item canvas{width:120px;height:120px}
+@media(min-width:800px){#heroes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.item b{font-weight:800;font-size:20px;line-height:1.1}
+.item .pw{font-size:16px;color:#1d5fae}
+.item p{margin:0;font-size:15px}
+.buy{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.buy button{font-size:14px;line-height:1.2;padding:4px}
+.buy button:last-child{background:var(--red)}
+.buy button:disabled{opacity:.45;cursor:default}
+.buy button.on{opacity:1;box-shadow:inset 0 0 0 3px #ffd34d}
+.item button:focus-visible{outline-color:#1d5fae}
+.keys{display:flex;gap:6px;touch-action:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="side"><div class="score"><i></i><span id="s0">0</span></div><div class="who"><b id="n0"></b><span class="coins" id="m0" aria-label="Black's coins">0</span></div></div>
+  <div class="menu"><button id="accounts">Accounts</button><button id="shop">Shop</button><button id="summon">Summon</button><button id="new">New game</button></div>
+  <div class="side red"><div class="score red"><span id="s1">0</span><i></i></div><div class="who"><b id="n1"></b><span class="coins" id="m1" aria-label="Red's coins">0</span></div></div>
+</header>
+<canvas id="c" width="1280" height="1880" aria-label="Ping pong table"></canvas>
+<footer>
+  <div class="keys"><button data-k="KeyQ">Q hit</button><button data-k="KeyW" aria-label="W, move left">W ◀</button><button data-k="KeyE" aria-label="E, move right">E ▶</button><button data-k="KeyS" data-power id="p0">S power</button><button data-k="KeyA" data-power id="a0">A awaken</button></div>
+  <div class="keys red"><button data-k="ArrowLeft" aria-label="Left arrow, move left">◀</button><button data-k="ArrowUp">▲ hit</button><button data-k="ArrowRight" aria-label="Right arrow, move right">▶</button><button data-k="ArrowDown" data-power id="p1">▼ power</button><button data-k="Enter" data-power id="a1">Enter awaken</button></div>
+</footer>
+<dialog id="dlg" aria-labelledby="shopname">
+  <div class="top"><h2 id="shopname">Shop</h2><button id="close">Back to game</button></div>
+  <div class="wallets"><span>Black: <span class="coins" id="w0">0</span></span><span>Red: <span class="coins" id="w1">0</span></span></div>
+  <h3>Rackets</h3><div class="shelf" id="rackets"></div>
+  <h3>Awakenings</h3><p>Fill the awaken bar by hitting the ball. Losing a point fills it faster.</p><div class="shelf" id="heroes"></div>
+</dialog>
+<dialog id="sum" aria-labelledby="sumname">
+  <div class="top"><h2 id="sumname">Summon</h2><button id="sumclose">Back to game</button></div>
+  <div class="pick"><button id="sum0"></button><button id="sum1"></button></div>
+  <div class="banners" id="banners"></div>
+  <div id="got" aria-live="polite"></div>
+  <h3>Characters</h3><p>Your character plays for you and always gives its bonus.</p><div class="shelf" id="chars"></div>
+  <h3>Pets</h3><p>Your pet sits beside you at the table and always gives its bonus.</p><div class="shelf" id="pets"></div>
+  <h3>Flows</h3><p>Your flow switches on after you hit the ball 4 times in one rally. It lasts until the point ends.</p><div class="shelf" id="flows"></div>
+</dialog>
+<dialog id="acc" aria-labelledby="accname">
+  <div class="top"><h2 id="accname">Accounts</h2><button id="accclose">Back to game</button></div>
+  <p id="note" role="status"></p>
+  <div id="people"></div>
+  <form class="panel" id="newacc"><h3>New account</h3>
+    <div class="row"><input id="accinput" maxlength="14" autocomplete="off" placeholder="Player name" aria-label="Player name"><button>Create account</button></div></form>
+  <div class="panel"><h3>Load a save code</h3>
+    <p>Progress saves by itself in this browser. To move an account to another browser or computer, press Copy save code, then paste the code into this box over there.</p>
+    <textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea>
+    <div class="row"><button id="load">Load code</button></div></div>
+</dialog>
+<script>
+{
+// ---- Settings you can tweak ----
+const WIN = 11;            // points to win (must lead by 2)
+const MOVE = 540;          // bat speed
+const START_SPEED = 400;   // ball speed at serve
+const SPEED_UP = 1.05;     // ball gets this much faster every hit
+const MAX_SPEED = 950;
+const REACH_X = 90, REACH_Y = 78;  // how close the ball must be to hit it
+const SWING = 0.16, COOLDOWN = 0.4; // seconds a swing lasts / wait between swings
+
+const POINT_COINS = 5, WIN_COINS = 25, TABLE_COIN = 10; // coins for a point, a match, a coin on the table
+
+const CHARGE = 3;          // hits needed to charge a racket's ability
+
+// The shop. size = reach, move = running speed, power = shot speed, aim = how sharply shots angle
+// ability: see useAbility() below. grip = handle wrap colours
+const RACKETS = [
+  { id: 'classic', name: 'Classic', price: 0, info: 'The trusty starter', size: 1, move: 1, power: 1, aim: 1,
+    ability: 'focus', title: 'Focus', does: 'Halves the speed of a ball coming at you', rubber: null, grip: ['#d9a05b', '#a8713a'] },
+  { id: 'runner', name: 'Lightning', price: 40, info: 'You run 35% faster', size: 1, move: 1.35, power: 1, aim: 1,
+    ability: 'dash', title: 'Dash', does: 'Zaps you to where the ball is heading', rubber: '#7a3fc4', grip: ['#ffe14d', '#c99a00'] },
+  { id: 'big', name: 'Big Pan', price: 60, info: '35% more reach', size: 1.35, move: 1, power: 1, aim: 1,
+    ability: 'giant', title: 'Giant', does: 'Your racket grows huge for 5 seconds', rubber: '#0f8f8a', grip: ['#3b4a50', '#222c30'] },
+  { id: 'spin', name: 'Spinner', price: 80, info: 'Shots angle 80% sharper', size: 1, move: 1, power: 1, aim: 1.8,
+    ability: 'curve', title: 'Curveball', does: 'Your next shot bends through the air', rubber: '#e0559a', grip: ['#ffe3f0', '#c23b7e'] },
+  { id: 'smash', name: 'Smasher', price: 100, info: 'Shots fly 25% faster', size: 1, move: 1, power: 1.25, aim: 1,
+    ability: 'fire', title: 'Fireball', does: 'Your next shot is blazing fast', rubber: '#d9420f', grip: ['#3a2420', '#e8641b'] },
+  { id: 'frost', name: 'Frostbite', price: 120, info: '15% more reach and speed', size: 1.15, move: 1.15, power: 1, aim: 1,
+    ability: 'freeze', title: 'Freeze', does: 'Your rival runs at half speed for 3 seconds', rubber: '#3fb4e6', grip: ['#e8f9ff', '#5c9fc0'] },
+  { id: 'ghost', name: 'Phantom', price: 150, info: 'Sharper, 15% faster shots', size: 1, move: 1, power: 1.15, aim: 1.4,
+    ability: 'ghost', title: 'Vanish', does: 'Your next shot fades out in mid-air', rubber: '#4a4468', grip: ['#d8d2f0', '#7d74a8'] },
+  { id: 'gold', name: 'Champion', price: 250, info: 'Better at everything', size: 1.2, move: 1.2, power: 1.15, aim: 1.4,
+    ability: 'wall', title: 'Golden wall', does: 'Returns the next ball that you miss', rubber: '#e9b41f', grip: ['#8f1d2c', '#ffd34d'] }
+];
+
+const RAGE = 10, AWAKE_TIME = 8;   // hits needed to awaken, and how many seconds it lasts
+
+// Awakenings, inspired by anime. reach = how far you can hit from, shot = effect on every shot
+const HEROES = [
+  { id: 'golden', name: 'Golden Warrior', price: 0, from: 'Dragon Ball', does: 'Shots fly 35% faster and you run 35% faster', color: '#ff9a1f', move: 1.35, power: 1.35 },
+  { id: 'fox', name: 'Fox Spirit', price: 80, from: 'Naruto', does: 'Run 70% faster with 20% more reach', color: '#e8501b', move: 1.7, size: 1.2 },
+  { id: 'rubber', name: 'Rubber Captain', price: 100, from: 'One Piece', does: 'Your arm stretches to double your reach', color: '#c92a2a', reach: 2 },
+  { id: 'flame', name: 'Flame Slayer', price: 120, from: 'Demon Slayer', does: 'Every shot is a fireball', color: '#b3201a', shot: 'fire' },
+  { id: 'soul', name: 'Soul Reaper', price: 140, from: 'Bleach', does: 'Every shot bends and flies 20% faster', color: '#1d1a16', power: 1.2, shot: 'curve' },
+  { id: 'limitless', name: 'Limitless Sorcerer', price: 200, from: 'Jujutsu Kaisen', does: 'Balls slow right down as they get near you', color: '#4b3fc4', slow: .4 }
+].map(h => ({ move: 1, power: 1, size: 1, reach: 1, slow: 1, shot: '', ...h }));
+const NORMAL = { move: 1, power: 1, size: 1, reach: 1, slow: 1, shot: '' };
+
+const FLOW_HITS = 4;       // hits in one rally before your flow switches on
+const SUMMON = 30, SUMMON5 = 140, REFUND = 10, PITY = 30;   // prices, coins back for a repeat, legendary guaranteed by this many
+const RARITY = {
+  Starter: { odds: 0, color: '#6b6459' }, Common: { odds: 55, color: '#2d7d46' }, Rare: { odds: 28, color: '#1d5fae' },
+  Epic: { odds: 13, color: '#8a35c0' }, Legendary: { odds: 4, color: '#ffc02e', ink: '#1d1a16' }
+};
+
+// Summoned characters. coins = coins earned, rage = awaken bar speed, charge = hits per ability, extra = longer awakening
+const CHARS = [
+  { id: 'rookie', name: 'Rookie', rarity: 'Starter', does: 'No bonus, just heart' },
+  { id: 'haru', name: 'Haru', rarity: 'Common', does: 'Runs 10% faster', move: 1.1, skin: '#f0c09a', hair: '#3d7f4f', style: 'spiky' },
+  { id: 'goro', name: 'Goro', rarity: 'Common', does: '10% more reach', size: 1.1, skin: '#b97a4e', hair: '#2a2320', style: 'topknot' },
+  { id: 'mika', name: 'Mika', rarity: 'Common', does: 'Earns 20% more coins', coins: 1.2, skin: '#f3cba8', hair: '#e88bb5', style: 'buns' },
+  { id: 'ren', name: 'Ren', rarity: 'Rare', does: 'Shots fly 12% faster', power: 1.12, skin: '#e2aa7d', hair: '#c4281f', style: 'spiky', band: '#1d1a16' },
+  { id: 'yuki', name: 'Yuki', rarity: 'Rare', does: 'Racket ability charges in 2 hits', charge: 2, skin: '#f6d8c2', hair: '#a8d4f0', style: 'long' },
+  { id: 'sora', name: 'Sora', rarity: 'Rare', does: 'Shots angle 30% sharper, runs 10% faster', aim: 1.3, move: 1.1, skin: '#8d5a3a', hair: '#e8d9b0', style: 'ponytail' },
+  { id: 'kaze', name: 'Kaze', rarity: 'Epic', does: 'Ninja who runs 30% faster', move: 1.3, skin: '#e6b48c', hair: '#2b3350', style: 'ninja' },
+  { id: 'akari', name: 'Akari', rarity: 'Epic', does: 'Shots fly 18% faster, awakens 50% sooner', power: 1.18, rage: 1.5, skin: '#f3cba8', hair: '#f08a24', style: 'cat' },
+  { id: 'ryujin', name: 'Ryujin', rarity: 'Legendary', does: 'Dragon with 15% more speed, power and reach', move: 1.15, power: 1.15, size: 1.15, skin: '#cfeadf', hair: '#0f8f8a', style: 'dragon' },
+  { id: 'kuro', name: 'Kuro', rarity: 'Legendary', does: 'Awakens twice as fast, for 4 seconds longer', rage: 2, extra: 4, skin: '#e9d5cf', hair: '#f4f1fb', style: 'demon' }
+];
+
+// Flows: only active once you are in the flow. hitCoins = coins for every hit
+const FLOWS = [
+  { id: 'calm', name: 'Calm Flow', rarity: 'Starter', does: 'Run 10% faster', move: 1.1, colors: ['#6b6459', '#fff'] },
+  { id: 'wind', name: 'Wind Flow', rarity: 'Common', does: 'Run 25% faster', move: 1.25, colors: ['#2d9d63', '#d4f7e0'] },
+  { id: 'stone', name: 'Stone Flow', rarity: 'Common', does: '15% more reach', size: 1.15, colors: ['#7a5536', '#e6cba8'] },
+  { id: 'river', name: 'River Flow', rarity: 'Rare', does: 'Shots angle 40% sharper', aim: 1.4, colors: ['#1577c9', '#bfe8ff'] },
+  { id: 'ember', name: 'Ember Flow', rarity: 'Rare', does: 'Shots fly 15% faster', power: 1.15, colors: ['#d9420f', '#ffd08a'] },
+  { id: 'lotus', name: 'Lotus Flow', rarity: 'Epic', does: 'Earn 2 coins for every hit', hitCoins: 2, colors: ['#d13c86', '#ffd9ea'] },
+  { id: 'thunder', name: 'Thunder Flow', rarity: 'Epic', does: 'Run and shoot 20% faster', move: 1.2, power: 1.2, colors: ['#6a2fd0', '#ffe14d'] },
+  { id: 'dragon', name: 'Dragon Flow', rarity: 'Legendary', does: '25% more reach and shot speed', size: 1.25, power: 1.25, colors: ['#b3121f', '#ffd34d'] },
+  { id: 'void', name: 'Void Flow', rarity: 'Legendary', does: 'Balls near you slow by 35%', slow: .65, colors: ['#14101f', '#b48bff'] }
+];
+
+// Pets: point = extra coins for each point you win
+const PETS = [
+  { id: 'hamster', name: 'Hamster', rarity: 'Starter', does: 'Keeps you company', look: { body: '#d9a066', head: '#e6b37a', ears: 'round', tail: 'none', size: .8 } },
+  { id: 'shiba', name: 'Shiba', rarity: 'Common', does: '+2 coins for every point you win', point: 2, look: { body: '#d9772b', head: '#e08a3c', muzzle: '#f6e3c8', ears: 'point', tail: 'curl' } },
+  { id: 'cat', name: 'Tabby cat', rarity: 'Common', does: 'Awaken bar fills 25% faster', rage: 1.25, look: { body: '#8a8580', head: '#96918b', stripes: '#55504b', ears: 'point', tail: 'long' } },
+  { id: 'bunny', name: 'Bunny', rarity: 'Rare', does: 'Run 10% faster', move: 1.1, look: { body: '#f2efea', head: '#f7f4f0', inner: '#f3b9c4', ears: 'long', tail: 'puff' } },
+  { id: 'owl', name: 'Owl', rarity: 'Rare', does: 'Shots angle 25% sharper', aim: 1.25, look: { body: '#8a6440', head: '#a07a52', bird: true } },
+  { id: 'fox', name: 'Fox kit', rarity: 'Epic', does: 'Shots and running 10% faster', power: 1.1, move: 1.1, look: { body: '#d9581b', head: '#e0662a', muzzle: '#fbf3e8', ears: 'fox', tail: 'bushy' } },
+  { id: 'redpanda', name: 'Red panda', rarity: 'Epic', does: 'Earn 30% more coins', coins: 1.3, look: { body: '#a8461c', head: '#bf5a2a', muzzle: '#f7efe6', ears: 'round', tail: 'ring' } },
+  { id: 'dragon', name: 'Baby dragon', rarity: 'Legendary', does: '15% more reach and shot speed', size: 1.15, power: 1.15, look: { body: '#178a78', head: '#1fa08b', ears: 'horns', tail: 'spade', wings: '#0f5f53' } }
+];
+
+const W = 640, H = 760, TOP = 90, L = 70, R = 570, T = 100, B = 660; // court and table
+const ctx = document.getElementById('c').getContext('2d');
+ctx.scale(2, 2);
+ctx.translate(0, TOP);      // room for the player standing behind the table
+
+const players = [
+  { name: 'Black', side: 'Black', left: 'KeyW', right: 'KeyE', hit: 'KeyQ', hitName: 'Q', special: 'KeyS', awaken: 'KeyA', y: 80, dir: 1, color: '#1d1a16', skin: '#8d5a3a', hair: '#15110e', shirt: '#33302c' },
+  { name: 'Red', side: 'Red', left: 'ArrowLeft', right: 'ArrowRight', hit: 'ArrowUp', hitName: '▲', special: 'ArrowDown', awaken: 'Enter', y: 680, dir: -1, color: '#c92a2a', skin: '#eeb88f', hair: '#6b3a1c', shirt: '#c92a2a' }
+];
+const keys = new Set();
+const codes = new Set(players.flatMap(p => [p.left, p.right, p.hit, p.special, p.awaken]));
+const ball = { x: 0, y: 0, vx: 0, vy: 0, y0: 0, curve: 0, fx: '' };
+let score = [0, 0], server = 0, state = 'serve', timer = 0, speed = START_SPEED, message = '', paused = false;
+
+// ---- Accounts, saved in this browser ----
+// book = every account, who sits where, and the match score. bank = the two accounts now playing.
+const KEY = 'pingpong-accounts';
+let book = { accounts: [], seats: [], score: [0, 0] };
+let bank = { coins: [0, 0], owned: [[], []], using: ['', ''], heroOwned: [[], []], heroUsing: ['', ''], wins: [0, 0], games: [0, 0],
+  chars: [[], []], char: ['', ''], flows: [[], []], flow: ['', ''], charPulls: [0, 0], flowPulls: [0, 0], charPity: [0, 0], flowPity: [0, 0],
+  pets: [[], []], pet: ['', ''], petPulls: [0, 0], petPity: [0, 0] };
+let canSave = true;
+
+// Builds a valid account from anything: old saves, pasted codes or nothing at all
+function cleanAccount(a, name) {
+  const count = n => Math.min(1e6, Math.max(0, Math.floor(Number(n)) || 0));
+  const items = (list, has) => list.map(k => k.id).filter((id, i) => i === 0 || (Array.isArray(has) && has.includes(id)));
+  const owned = items(RACKETS, a?.owned), heroOwned = items(HEROES, a?.heroOwned), chars = items(CHARS, a?.chars), flows = items(FLOWS, a?.flows), pets = items(PETS, a?.pets);
+  return {
+    id: typeof a?.id === 'string' && a.id ? a.id.slice(0, 40) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    name: (typeof a?.name === 'string' && a.name.trim().slice(0, 14)) || name,
+    coins: count(a?.coins), owned, using: owned.includes(a?.using) ? a.using : owned[0],
+    heroOwned, heroUsing: heroOwned.includes(a?.heroUsing) ? a.heroUsing : heroOwned[0],
+    wins: count(a?.wins), games: count(a?.games),
+    chars, char: chars.includes(a?.char) ? a.char : chars[0], flows, flow: flows.includes(a?.flow) ? a.flow : flows[0],
+    charPulls: count(a?.charPulls), flowPulls: count(a?.flowPulls), charPity: count(a?.charPity), flowPity: count(a?.flowPity),
+    pets, pet: pets.includes(a?.pet) ? a.pet : pets[0], petPulls: count(a?.petPulls), petPity: count(a?.petPity)
+  };
+}
+
+function loadBook(saved) {
+  let old;
+  try {
+    saved ??= JSON.parse(localStorage.getItem(KEY));
+    old = JSON.parse(localStorage.getItem('pingpong-bank'));      // coins from before there were accounts
+  } catch { /* start fresh */ }
+  const accounts = Array.isArray(saved?.accounts) ? saved.accounts.map(a => cleanAccount(a, 'Player')) : [];
+  for (let i = accounts.length; i < 2; i++) {
+    const was = saved ? null : old;
+    accounts.push(cleanAccount(was && { coins: was.coins?.[i], owned: was.owned?.[i], using: was.using?.[i], heroOwned: was.heroOwned?.[i], heroUsing: was.heroUsing?.[i] }, ['Haoran', 'Vir'][i]));
+  }
+  for (const a of accounts) if (a.name === 'Player 1') a.name = 'Haoran'; else if (a.name === 'Player 2') a.name = 'Vir';
+  const ids = accounts.map(a => a.id), first = ids.includes(saved?.seats?.[0]) ? saved.seats[0] : ids[0];
+  const second = ids.includes(saved?.seats?.[1]) && saved.seats[1] !== first ? saved.seats[1] : ids.find(id => id !== first);
+  const ok = Array.isArray(saved?.score) && saved.score.length === 2 && saved.score.every(n => Number.isInteger(n) && n >= 0);
+  book = { accounts, seats: [first, second], score: ok ? [...saved.score] : [0, 0] };
+  sitDown();
+}
+
+const seated = i => book.accounts.find(a => a.id === book.seats[i]);
+function sitDown() {            // copy the two seated accounts into the game
+  for (const i of [0, 1]) {
+    const a = seated(i);
+    for (const f in bank) bank[f][i] = Array.isArray(a[f]) ? [...a[f]] : a[f];
+    players[i].name = a.name; document.getElementById('n' + i).textContent = a.name;
+  }
+}
+
+let cut = null;            // the awakening scene while it plays
+let coin = null, coinWait = 2, hitter = 0, pops = [];
+const chosenHero = p => HEROES.find(h => h.id === bank.heroUsing[players.indexOf(p)]);
+const hero = p => p.awake > 0 ? chosenHero(p) : NORMAL;
+const person = p => CHARS.find(c => c.id === bank.char[players.indexOf(p)]) || CHARS[0];
+const myPet = p => PETS.find(k => k.id === bank.pet[players.indexOf(p)]) || PETS[0];
+const myFlow = p => FLOWS.find(f => f.id === bank.flow[players.indexOf(p)]) || FLOWS[0];
+const inFlow = p => p.streak >= FLOW_HITS;
+const charge = p => person(p).charge || CHARGE;
+const awakeTime = p => AWAKE_TIME + (person(p).extra || 0);
+// Multiplies one bonus across the racket, character, awakening and flow
+const CAPS = { move: 2.2, aim: 2.6 };
+const bonus = (p, stat) => Math.min(CAPS[stat] ?? 99, [racket(p), person(p), myPet(p), hero(p), inFlow(p) ? myFlow(p) : {}].reduce((n, o) => n * (o[stat] ?? 1), 1));
+const racket = p => RACKETS.find(k => k.id === bank.using[players.indexOf(p)]);
+
+function saveBank() {
+  for (const i of [0, 1]) {
+    const a = seated(i);
+    for (const f in bank) a[f] = Array.isArray(bank[f][i]) ? [...bank[f][i]] : bank[f][i];
+    for (const id of ['m', 'w']) document.getElementById(id + i).textContent = bank.coins[i];
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(book)); canSave = true; } catch { canSave = false; }
+}
+
+function earn(i, n, x, y) {
+  n = Math.round(n * (person(players[i]).coins || 1) * (myPet(players[i]).coins || 1));
+  bank.coins[i] += n; saveBank();
+  pops.push({ text: '+' + n, x, y, life: 1 });
+}
+
+// ---- Abilities ----
+function clearPowers(p) { p.energy = 0; p.armed = ''; p.giant = p.frozen = p.dash = 0; p.wall = false; }
+function showPower() {
+  const bar = (id, part, full) => {
+    const b = document.getElementById(id);
+    b.style.setProperty('--f', part * 100 + '%'); b.classList.toggle('full', full);
+  };
+  players.forEach((p, i) => {
+    bar('p' + i, p.energy / charge(p), p.energy >= charge(p));
+    bar('a' + i, p.awake > 0 ? p.awake / awakeTime(p) : p.rage / RAGE, !(p.awake > 0) && p.rage >= RAGE);
+  });
+}
+function addRage(p, n) { if (!(p.awake > 0)) p.rage = Math.min(RAGE, p.rage + n * (person(p).rage || 1) * (myPet(p).rage || 1)); }
+function awaken(p) {
+  if (p.rage < RAGE || p.awake > 0 || cut || state === 'over') return;
+  p.rage = 0; p.awake = awakeTime(p); p.frozen = 0; cut = { p, t: 1.3 }; shake = 10;
+  sound(330); setTimeout(() => sound(495), 110); setTimeout(() => sound(740), 220);
+}
+function say(p, text) { pops.push({ text, x: Math.max(100, Math.min(W - 100, p.x)), y: p.y + p.dir * 70, life: 1.2 }); }
+const batSize = p => Math.min(2.6, bonus(p, 'size') * (p.giant > 0 ? 1.7 : 1));
+
+// Move the ball one small step (also used to predict where it will land)
+function moveBall(b, dt) {
+  b.vx += b.curve * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+  if (b.x < L && b.vx < 0 || b.x > R && b.vx > 0) { b.vx *= -1; b.curve = 0; }
+}
+
+function useAbility(p) {
+  if (cut || p.energy < charge(p) || state !== 'play') return;
+  const k = racket(p), rival = players[1 - players.indexOf(p)], incoming = ball.vy * p.dir < 0;
+  if ((k.ability === 'focus' || k.ability === 'dash') && !incoming) return;   // keep the charge for later
+  if (k.ability === 'focus') { ball.vx *= .5; ball.vy *= .5; ball.curve *= .25; }
+  if (k.ability === 'dash') {
+    const b = { ...ball };
+    while ((p.y - b.y) * b.vy > 0) moveBall(b, 1 / 120);
+    p.dashFrom = p.x; p.dash = .35; p.x = Math.max(L, Math.min(R, b.x));
+  }
+  if (k.ability === 'giant') p.giant = 5;
+  if (k.ability === 'freeze') rival.frozen = 3;
+  if (k.ability === 'wall') p.wall = true;
+  if (['curve', 'fire', 'ghost'].includes(k.ability)) p.armed = k.ability;    // used by the next shot
+  p.energy = 0; say(p, k.title + '!'); sound(760);
+}
+
+function resetBats() { for (const p of players) { clearPowers(p); p.petX ??= p.x ?? W / 2; p.petWalk = p.hop = 0; p.walk = p.streak = p.rage = p.awake = p.fling = 0; p.x = W / 2; p.swing = 0; p.cool = 0; } }
+
+function newGame() {
+  score = [0, 0]; state = 'serve'; paused = false; coin = null; coinWait = 2; cut = null;
+  book.score = [0, 0]; saveBank();
+  resetBats(); startServe();
+}
+
+function startServe() {
+  const total = score[0] + score[1];
+  // Serve swaps every 2 points, or every point once both reach WIN - 1
+  const deuce = score[0] >= WIN - 1 && score[1] >= WIN - 1;
+  server = deuce ? total % 2 : Math.floor(total / 2) % 2;
+  state = 'serve'; speed = START_SPEED; ball.fx = ''; ball.curve = 0;
+  for (const p of players) p.streak = 0;
+  message = `${players[server].name} serves: press ${players[server].hitName}`;
+  showScore();
+}
+
+function showScore() {
+  document.getElementById('s0').textContent = score[0];
+  document.getElementById('s1').textContent = score[1];
+}
+
+function launch(p, vx) {
+  ball.y = p.y + p.dir * 24; ball.y0 = ball.y;
+  ball.vx = vx; ball.vy = p.dir * Math.min(1500, speed * bonus(p, 'power'));
+  hitter = players.indexOf(p);
+  ball.fx = p.armed || hero(p).shot; ball.curve = 0; p.armed = '';
+  if (ball.fx === 'fire') ball.vy = p.dir * Math.min(1500, Math.abs(ball.vy) * 1.45);
+  if (ball.fx === 'curve') { const side = ball.x < W / 2 ? -1 : 1; ball.vx = side * 260; ball.curve = -side * 900; }
+  state = 'play'; message = '';
+  sound(520);
+  sparks(ball.x, ball.y, ['#fff', racket(p).rubber || p.color], 12, 260);
+  if (ball.fx === 'fire') shake = 7;
+}
+
+function swing(p) {
+  if (cut || p.cool > 0) return;
+  p.swing = SWING; p.cool = COOLDOWN;
+  if (state === 'serve' && players[server] === p) launch(p, moveDir(p) * 130);
+}
+
+function moveDir(p) { return keys.has(p.right) - keys.has(p.left); }
+
+function point(winner) {
+  players[winner].hop = .7;
+  score[winner]++; showScore(); sound(180); shake = 5;
+  sparks(Math.max(L, Math.min(R, ball.x)), ball.y, [players[winner].color, '#fff'], 18, 320);
+  const won = Math.max(...score) >= WIN && Math.abs(score[0] - score[1]) >= 2;
+  if (won) { bank.wins[winner]++; for (const i of [0, 1]) bank.games[i]++; }
+  book.score = won ? [0, 0] : [...score];
+  earn(winner, POINT_COINS + (myPet(players[winner]).point || 0) + (won ? WIN_COINS : 0), players[winner].x, players[winner].y + players[winner].dir * 70);
+  addRage(players[1 - winner], 2);
+  const [a, b] = score;
+  if (won) {
+    state = 'over'; message = `${players[winner].name} wins ${Math.max(a, b)}–${Math.min(a, b)}!`;
+  } else {
+    state = 'point'; timer = 1.1; message = `Point to ${players[winner].name}`;
+  }
+}
+
+const inMenu = () => dlg.open || acc.open || sum.open;
+function update(dt) {
+  if (cut) { if ((cut.t -= dt) <= 0) cut = null; return; }    // the match waits for the scene
+  for (const p of players) {
+    p.x = Math.max(L, Math.min(R, p.x + moveDir(p) * MOVE * bonus(p, 'move') * (p.frozen > 0 ? .5 : 1) * dt));
+    for (const t of ['giant', 'frozen', 'dash', ...(state === 'play' ? ['awake'] : [])]) p[t] = Math.max(0, p[t] - dt);
+    p.walk = moveDir(p) ? p.walk + dt * 14 : 0;
+    const petTo = Math.max(40, Math.min(W - 40, p.x - 84 * p.dir)), gap = petTo - p.petX;   // the pet trots after you
+    p.petX += gap * Math.min(1, dt * 5); p.petWalk = Math.abs(gap) > 3 ? p.petWalk + dt * 16 : 0; p.hop = Math.max(0, p.hop - dt);
+    p.swing = Math.max(0, p.swing - dt);
+    p.cool = Math.max(0, p.cool - dt);
+  }
+  for (const o of pops) { o.life -= dt; o.y -= 30 * dt; }
+  pops = pops.filter(o => o.life > 0);
+  if (state === 'serve') {
+    const p = players[server];
+    ball.x = p.x; ball.y = p.y + p.dir * 24; ball.y0 = ball.y;
+  }
+  if (state === 'play' || state === 'point') {
+    const to = players[ball.vy > 0 ? 1 : 0], near = state === 'play' && Math.abs(ball.y - to.y) < 230;
+    moveBall(ball, dt * (near ? bonus(to, 'slow') : 1));
+  }
+  if (state === 'point' && (timer -= dt) <= 0) startServe();
+  if (state !== 'play') return;
+
+  // A coin appears on the table; whoever hit the ball through it gets it
+  if (!coin && (coinWait -= dt) <= 0) coin = { x: L + 60 + Math.random() * (R - L - 120), y: 210 + Math.random() * 340 };
+  if (coin && Math.hypot(ball.x - coin.x, ball.y - coin.y) < 36) {
+    earn(hitter, TABLE_COIN, coin.x, coin.y); sound(1050); sparks(coin.x, coin.y, ['#ffd34d', '#fff0b0'], 16, 200);
+    coin = null; coinWait = 2 + Math.random() * 3;
+  }
+
+  const p = players[ball.vy > 0 ? 1 : 0];       // the player about to receive
+  const dx = ball.x - p.x, reach = REACH_X * batSize(p) * hero(p).reach;
+  if (p.swing > 0 && Math.abs(dx) < reach && Math.abs(ball.y - p.y) < REACH_Y) {
+    speed = Math.min(MAX_SPEED, speed * SPEED_UP);
+    p.swing = Math.min(p.swing, 0.1);
+    p.energy = Math.min(charge(p), p.energy + 1);
+    if (++p.streak === FLOW_HITS) { say(p, myFlow(p).name + '!'); sound(620); }
+    if (inFlow(p) && myFlow(p).hitCoins) earn(players.indexOf(p), myFlow(p).hitCoins, p.x, p.y + p.dir * 110); addRage(p, 1);
+    p.fling = hero(p).reach > 1 ? dx : 0;
+    // Aim: off-centre hits and a moving bat send the ball sideways
+    launch(p, (dx / reach * 240 + moveDir(p) * 110) * bonus(p, 'aim'));
+  } else if ((ball.y - p.y) * -p.dir > REACH_Y) {
+    if (p.wall) { p.wall = false; say(p, 'Saved!'); launch(p, (W / 2 - ball.x) * .5); return; }
+    point(p === players[0] ? 1 : 0);
+  }
+}
+
+// Ball height, only for looks: one bounce on the far side
+function height() {
+  if (state === 'serve') return 10;
+  const t = Math.abs(ball.y - ball.y0) / (players[1].y - players[0].y);
+  return t < .72 ? 8 + 34 * Math.sin(Math.PI * t / .72) : 8 + 22 * Math.sin(Math.PI * Math.min(1, (t - .72) / .5));
+}
+
+function box(x, y, w, h, color, c = ctx) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function disc(x, y, r, color, c = ctx) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function oval(x, y, rx, ry, color, c = ctx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
+function line(points, width, color, c = ctx) {
+  c.strokeStyle = color; c.lineWidth = width; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); points.forEach(([x, y]) => c.lineTo(x, y)); c.stroke();
+}
+function shape(points, color, c) { c.fillStyle = color; c.beginPath(); points.forEach(([x, y]) => c.lineTo(x, y)); c.fill(); }
+
+const ray = (n, big, small, turn = 0) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = i * Math.PI / n + turn, d = i % 2 ? small : big; return [Math.sin(a) * d, -Math.cos(a) * d];
+});
+const ring = (c, rad, width, color) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.arc(0, 0, rad, 0, 7); c.stroke(); };
+
+// behind = sticks out around the blade, front = artwork on the rubber
+const LOOKS = {
+  classic: { front(c) { ring(c, 25, 1.5, '#ffffff40'); line([[-9, 2], [0, -9], [9, 2]], 3, '#ffffffb0', c); line([[-9, 11], [0, 0], [9, 11]], 3, '#ffffff70', c); } },
+  runner: {
+    behind(c) { for (const m of [-1, 1]) shape([[m * 28, -20], [m * 47, -24], [m * 40, -11], [m * 46, -8], [m * 37, 2], [m * 42, 6], [m * 26, 16]], '#ffe14d', c); },
+    front(c) { shape([[7, -27], [-15, 3], [-2, 3], [-8, 23], [15, -7], [2, -7]], '#3f1a75', c); shape([[5, -26], [-15, 1], [-2, 1], [-8, 21], [13, -8], [1, -8]], '#ffe14d', c); }
+  },
+  big: {
+    behind(c) { disc(0, 0, 38, '#222c30', c); },
+    front(c) { ring(c, 25, 2, '#0a6a66'); disc(0, 1, 17, '#fff', c); disc(-9, 8, 10, '#fff', c); disc(10, -6, 10, '#fff', c); disc(1, 0, 9, '#ffb71c', c); disc(-2, -3, 3, '#ffe9a8', c); }
+  },
+  spin: {
+    behind(c) { for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; disc(Math.sin(a) * 33, -Math.cos(a) * 33, 8, i % 2 ? '#ffe3f0' : '#c23b7e', c); } },
+    front(c) { for (let n = 0; n < 4; n++) line(Array.from({ length: 22 }, (_, i) => { const a = n * Math.PI / 2 + i * .085; return [Math.cos(a) * i * 1.25, Math.sin(a) * i * 1.25]; }), 5, '#ffe3f0', c); disc(0, 0, 5, '#fff', c); }
+  },
+  smash: {
+    behind(c) { shape(ray(11, 48, 33), '#e8641b', c); shape(ray(11, 41, 31, .28), '#ffc02e', c); },
+    front(c) {
+      for (const [z, color] of [[1, '#ffc02e'], [.58, '#fff3c4']]) {
+        c.save(); c.translate(0, 18); c.scale(z, z); c.fillStyle = color; c.beginPath(); c.moveTo(0, 0);
+        c.bezierCurveTo(-24, -2, -20, -22, -9, -29); c.bezierCurveTo(-9, -21, -4, -20, -3, -24); c.bezierCurveTo(-2, -34, 2, -38, 6, -42);
+        c.bezierCurveTo(5, -30, 21, -24, 17, -10); c.bezierCurveTo(15, -2, 8, 0, 0, 0); c.fill(); c.restore();
+      }
+    }
+  },
+  frost: {
+    behind(c) { shape(ray(8, 47, 31, .2), '#bdeeff', c); shape(ray(8, 41, 31, .5), '#7fd0f0', c); },
+    front(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); line([[0, 0], [0, -23]], 3, '#fff', c); line([[-6, -20], [0, -13], [6, -20]], 3, '#fff', c); c.restore(); } }
+  },
+  ghost: {
+    behind(c) { for (const [x, y, d] of [[-30, 14, 10], [31, 10, 11], [-33, -8, 8], [30, -14, 9], [-20, -30, 9], [14, -33, 8]]) disc(x, y, d, '#a79fd0', c); },
+    front(c) {
+      c.fillStyle = '#f2efff'; c.beginPath(); c.arc(0, -4, 16, Math.PI, 0); c.lineTo(16, 18); c.lineTo(8, 11); c.lineTo(0, 18); c.lineTo(-8, 11); c.lineTo(-16, 18); c.fill();
+      disc(-6, -5, 3.5, '#2b2545', c); disc(6, -5, 3.5, '#2b2545', c); disc(0, 4, 3, '#2b2545', c);
+    }
+  },
+  gold: {
+    behind(c) { shape(ray(16, 42, 36), '#fff0b0', c); },
+    front(c) {
+      ring(c, 27, 1.5, '#fff0b0'); shape([[-18, 12], [-21, -10], [-9, 0], [0, -19], [9, 0], [21, -10], [18, 12]], '#8f1d2c', c);
+      shape([[-18, 9], [-21, -13], [-9, -3], [0, -22], [9, -3], [21, -13], [18, 9]], '#fff6d0', c);
+      disc(0, 3, 3.5, '#c92a2a', c); disc(-10, 4, 2.5, '#1d5fae', c); disc(10, 4, 2.5, '#1d5fae', c);
+    }
+  }
+};
+
+// Paddle outline: round at the top, narrowing into the handle
+function blade(c, rad, color) {
+  c.fillStyle = color; c.beginPath(); c.arc(0, 0, rad, Math.PI * .8, Math.PI * 2.2);
+  c.quadraticCurveTo(rad * .55, rad * .95, 9, rad + 5); c.lineTo(-9, rad + 5);
+  c.quadraticCurveTo(-rad * .55, rad * .95, -rad * .81, rad * .59); c.fill();
+}
+
+// Draws a racket centred on 0,0 with its handle pointing down
+function drawRacket(c, k, color, size = k.size) {
+  const look = LOOKS[k.id], [wrap, band] = k.grip;
+  shape([[-7, 28], [7, 28], [7, 50], [10, 67], [-10, 67], [-7, 50]], wrap, c);       // flared handle
+  for (let y = 40; y < 64; y += 7) line([[-6, y + 2], [6, y - 2]], 2.5, band, c);
+  c.save(); c.scale(size, size);
+  look.behind?.(c);
+  blade(c, 35, k.id === 'gold' ? '#fff0b0' : '#e6b878');
+  const g = c.createLinearGradient(-24, -28, 24, 28), base = k.rubber || color;
+  g.addColorStop(0, '#ffffff4d'); g.addColorStop(.5, '#ffffff00'); g.addColorStop(1, '#00000047');
+  c.save(); c.beginPath(); c.rect(-40, -40, 80, 66); c.clip();                       // rubber stops above the handle
+  blade(c, 32, base); blade(c, 32, g); c.restore();
+  look.front(c);
+  box(-18, 25, 36, 2.5, '#00000040', c);
+  c.restore();
+}
+
+// ---- Awakened looks. 0,0 is the middle of the head, facing up ----
+function heroAura(c, id, t) {
+  const beat = 4 * Math.sin(t * 9);
+  if (id === 'golden') {
+    shape(ray(13, 84 + beat, 56, t * .7), '#ff9a1f', c); shape(ray(13, 70 - beat, 50, t * .7), '#ffe14d', c); disc(0, 0, 48, '#fffbd6', c);
+    for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * 2.1 + Math.floor(t * 8)); line([[0, -50], [7, -60], [-3, -66], [5, -80]], 3, '#5fc8ff', c); c.restore(); }
+  }
+  if (id === 'fox') {
+    for (let i = 0; i < 9; i++) {
+      const a = (i - 4) * .3, w = Math.sin(t * 5 + i) * 8, at = d => [Math.sin(a) * d + w * d / 90, Math.cos(a) * d];
+      line([at(20), at(60), at(88)], 15, '#d93a12', c); line([at(20), at(60), at(84)], 8, '#ffa03a', c);
+    }
+    oval(0, 0, 56 + beat, 40 + beat, '#d93a12', c); oval(0, 0, 49, 34, '#ffa03a', c);
+  }
+  if (id === 'rubber') for (const [d, n, size, color] of [[50, 11, 19, '#e3d3ee'], [43, 11, 18, '#fff']]) {
+    for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n + t; disc(Math.sin(a) * d, Math.cos(a) * d * .8, size + beat * .5, color, c); }
+  }
+  if (id === 'flame') {
+    shape(ray(11, 80 + beat, 46, -t), '#b3201a', c); shape(ray(11, 68 - beat, 42, t), '#f0641e', c); shape(ray(9, 56, 38, -t * 1.5), '#ffc02e', c);
+  }
+  if (id === 'soul') {
+    shape(ray(10, 84 + beat, 44, t * .9), '#a3101c', c); shape(ray(10, 75 + beat, 42, t * .9), '#1d1a16', c);
+    for (let i = 0; i < 2; i++) { c.save(); c.rotate(t * 2 + i * 3.1); c.beginPath(); c.arc(0, 0, 60, 0, 1.2); c.strokeStyle = '#e0263a'; c.lineWidth = 4; c.stroke(); c.restore(); }
+  }
+  if (id === 'limitless') {
+    disc(0, 0, 66 + beat, '#4b3fc4', c); disc(0, 0, 55, '#6a7bf0', c); disc(0, 0, 43, '#a9d8ff', c);
+    disc(Math.cos(t * 3) * 64, Math.sin(t * 3) * 64, 11, '#e0263a', c); disc(-Math.cos(t * 3) * 64, -Math.sin(t * 3) * 64, 11, '#1f8fff', c);
+  }
+}
+
+function heroHead(c, id) {
+  if (id === 'golden') { shape(ray(9, 35, 19, .2), '#f0b400', c); shape(ray(9, 29, 15, .2), '#ffe14d', c); shape(ray(6, 16, 8), '#fff8c4', c); }
+  if (id === 'fox') {
+    for (const m of [-1, 1]) { shape([[m * 5, -15], [m * 20, -34], [m * 21, -6]], '#d93a12', c); shape([[m * 10, -16], [m * 18, -27], [m * 18, -10]], '#ffd9a0', c); }
+    shape(ray(10, 26, 17, .1), '#f2b81c', c); disc(0, 1, 15, '#ffd640', c);
+    line([[-16, -9], [16, -9]], 7, '#22304f', c); line([[-7, -10], [7, -10]], 6, '#cfd8e3', c);
+  }
+  if (id === 'rubber') {
+    for (let i = 0; i < 9; i++) disc(Math.sin(i * .7) * 19, -Math.cos(i * .7) * 19, 8, '#fff', c);
+    disc(0, 2, 23, '#c99a35', c); disc(0, 2, 21, '#f3d271', c); ring(c, 17, 1.5, '#d9b04a');
+    disc(0, 2, 14, '#c92a2a', c); disc(0, 1, 11.5, '#f8de8c', c);
+  }
+  if (id === 'flame') {
+    shape(ray(9, 25, 16, .15), '#4a0d18', c); disc(0, 1, 15, '#7d1626', c); shape(ray(5, 13, 6), '#a3283a', c);
+    for (const m of [-1, 1]) { box(m * 21 - 3, -6, 6, 11, '#fff', c); disc(m * 21, -1, 2.2, '#d9201a', c); }
+    line([[-10, -14], [-3, -11]], 4, '#e0262a', c);
+  }
+  if (id === 'soul') {
+    shape(ray(9, 30, 17, .1), '#d96a12', c); shape(ray(9, 23, 13, .1), '#ff9a2e', c);
+    c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(0, 0, 20, Math.PI * 1.08, Math.PI * 1.62); c.lineTo(3, -7); c.lineTo(-11, -2); c.fill();
+    line([[-15, -10], [-9, -5]], 2.5, '#c21726', c); line([[-9, -16], [-4, -8]], 2.5, '#c21726', c);
+  }
+  if (id === 'limitless') {
+    shape(ray(11, 29, 18, .1), '#cfdcf5', c); shape(ray(11, 24, 13, .1), '#fff', c); line([[-15, -11], [0, -15], [15, -11]], 8, '#14131f', c);
+  }
+}
+
+// Head and shoulders with the aura, for the shop and the awakening scene
+function drawHero(c, id, t, skin = '#eeb88f', shirt = '#33302c') {
+  heroAura(c, id, t);
+  orb(c, 0, 4, 40, 19, shirt); oval(0, 13, 28, 4, '#ffffff30', c);
+  orb(c, 0, -17, 5, 5, skin); orb(c, -18, 0, 5, 5, skin); orb(c, 18, 0, 5, 5, skin); orb(c, 0, 0, 18, 18, skin);
+  heroHead(c, id);
+}
+
+function drawCut() {
+  const h = chosenHero(cut.p), t = performance.now() / 1000, enter = Math.min(1, (1.3 - cut.t) / .18), leave = Math.min(1, cut.t / .18);
+  const side = cut.p.dir, mid = H / 2;
+  ctx.save();
+  ctx.globalAlpha = Math.min(enter, leave); box(0, -TOP, W, H + TOP * 2, '#1d1a16a0');
+  ctx.translate(-side * W * (1 - enter) + side * W * (1 - leave), 0);
+  shape([[-W, mid - 72], [W * 2, mid - 132], [W * 2, mid + 72], [-W, mid + 132]], '#fff', ctx);
+  shape([[-W, mid - 60], [W * 2, mid - 120], [W * 2, mid + 60], [-W, mid + 120]], h.color, ctx);
+  for (let i = 0; i < 12; i++) { const x = (i * 173 + t * 1500 * side) % 900, y = mid - 66 + i * 12; box((x + 900) % 900 - 130, y, 150, 3, '#ffffff45'); }
+  ctx.save(); ctx.translate(125, mid + 4); ctx.scale(1.35, 1.35); drawHero(ctx, h.id, t, person(cut.p).skin || cut.p.skin, cut.p.shirt); ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d1a16'; ctx.lineWidth = 8; ctx.lineJoin = 'round';
+  for (const [text, size, y] of [[cut.p.name + ' awakens', 24, -28], [h.name, 38, 10]]) {
+    ctx.font = `800 ${size}px Rubik, system-ui, sans-serif`; ctx.strokeText(text, 246, mid + y, 378); ctx.fillText(text, 246, mid + y, 378);
+  }
+  ctx.restore();
+}
+
+// ---- Shading: every round thing is lit from the top left ----
+function tint(hex, amount) {
+  const n = parseInt(hex.slice(1, 7), 16), to = amount > 0 ? 255 : 0, a = Math.abs(amount);
+  return '#' + [16, 8, 0].map(b => Math.round(((n >> b) & 255) * (1 - a) + to * a).toString(16).padStart(2, '0')).join('');
+}
+function orb(c, x, y, rx, ry, color, light = 1) {
+  const g = c.createRadialGradient(x - rx * .35 * light, y - ry * .4 * light, 0, x, y, Math.max(rx, ry) * 1.1);
+  g.addColorStop(0, tint(color, .3)); g.addColorStop(.5, color); g.addColorStop(1, tint(color, -.38));
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
+}
+function softShadow(c, x, y, rx, ry, a = .3) {
+  c.save(); c.translate(x, y); c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(45,22,5,${a})`); g.addColorStop(.6, `rgba(45,22,5,${a * .55})`); g.addColorStop(1, 'rgba(45,22,5,0)');
+  c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore();
+}
+function limb(c, points, width, color) {          // a rounded limb with a lit ridge
+  line(points, width, tint(color, -.28), c); line(points, width * .72, color, c); line(points, width * .26, tint(color, .22), c);
+}
+
+// ---- Pets, seen from above facing up ----
+function drawPet(c, k, t, walk = 0, light = 1) {
+  const o = k.look, z = o.size || 1, step = Math.sin(walk) * 4;
+  c.save(); c.scale(z, z);
+  if (o.bird) {
+    for (const m of [-1, 1]) { c.save(); c.translate(m * 13, 4); c.rotate(m * (.25 + Math.sin(t * 3) * .05)); orb(c, 0, 0, 8, 17, tint(o.body, -.15), light);
+      for (const y of [-6, 1, 8]) line([[-4, y], [4, y + 3]], 1.5, tint(o.body, -.4), c); c.restore(); }
+    orb(c, 0, 3, 15, 18, o.body, light);
+    orb(c, 0, -9, 14, 13, o.head, light);
+    for (const m of [-1, 1]) { disc(m * 6, -11, 6, '#f4e6c8', c); disc(m * 6, -11, 4, '#f2a51c', c); disc(m * 6, -11, 2.2, '#14100c', c); disc(m * 6 - 1, -12, .9, '#fff', c); shape([[m * 6, -21], [m * 13, -25], [m * 11, -17]], tint(o.head, -.3), c); }
+    shape([[-2.5, -6], [2.5, -6], [0, -1]], '#e0a43a', c);
+    c.restore(); return;
+  }
+  for (const [x, y, p] of [[-9, -6, 1], [9, -6, -1], [-9, 14, -1], [9, 14, 1]]) orb(c, x, y + step * p, 4.5, 6, tint(o.body, -.2), light);   // legs
+  const tail = { curl: () => { line([[0, 18], [7, 24], [2, 29], [-3, 25]], 7, o.body, c); line([[1, 20], [6, 24], [2, 27]], 3, o.muzzle, c); },
+    long: () => { limb(c, [[0, 18], [Math.sin(t * 3) * 8, 32], [Math.sin(t * 3 + 1) * 12, 44]], 6, o.body); },
+    puff: () => orb(c, 0, 21, 6, 6, '#ffffff', light),
+    bushy: () => { const w = Math.sin(t * 2.5) * 6; orb(c, w * .5, 28, 8, 14, o.body, light); orb(c, w, 39, 5, 5, '#fbf3e8', light); },
+    ring: () => { const w = Math.sin(t * 2.5) * 5; for (let i = 0; i < 5; i++) orb(c, w * i / 5, 22 + i * 6, 7 - i * .3, 4.5, i % 2 ? '#5a2410' : o.body, light); },
+    spade: () => { const w = Math.sin(t * 3) * 7; limb(c, [[0, 16], [w, 30], [-w * .5, 42]], 6, o.body); shape([[-w * .5, 38], [-w * .5 - 7, 46], [-w * .5, 52], [-w * .5 + 7, 46]], o.wings, c); }
+  }[o.tail];
+  tail?.();
+  if (o.wings) for (const m of [-1, 1]) {
+    const f = Math.sin(t * 9) * 4;
+    shape([[m * 6, -2], [m * (30 + f), -14], [m * (26 + f), 2], [m * (32 + f), 10], [m * 10, 10]], o.wings, c);
+    line([[m * 6, -2], [m * (30 + f), -14]], 2, tint(o.wings, .3), c);
+  }
+  orb(c, 0, 4, 12.5, 17, o.body, light);
+  if (o.stripes) for (const y of [-4, 3, 10]) line([[-9, y], [-3, y + 2], [3, y + 2], [9, y]], 2.5, o.stripes, c);
+  const ear = {
+    point: m => { shape([[m * 3, -21], [m * 11, -31], [m * 11, -16]], o.head, c); shape([[m * 6, -21], [m * 10, -27], [m * 10, -18]], tint(o.head, -.3), c); },
+    fox: m => { shape([[m * 3, -21], [m * 13, -34], [m * 12, -16]], o.head, c); shape([[m * 10, -29], [m * 13, -34], [m * 12, -27]], '#2a1a12', c); },
+    round: m => { orb(c, m * 9, -24, 5, 5, o.head, light); disc(m * 9, -24, 2.5, tint(o.head, -.35), c); },
+    long: m => { c.save(); c.translate(m * 5, -24); c.rotate(m * .25); orb(c, 0, -10, 4.5, 13, o.head, light); orb(c, 0, -10, 2, 9, o.inner, light); c.restore(); },
+    horns: m => line([[m * 5, -22], [m * 9, -31], [m * 7, -37]], 3.5, '#e8d9a8', c)
+  }[o.ears];
+  for (const m of [-1, 1]) ear?.(m);
+  orb(c, 0, -17, 10.5, 10, o.head, light);
+  if (o.muzzle) orb(c, 0, -24, 5.5, 5, o.muzzle, light);
+  disc(0, -27.5, 2.2, '#1d1410', c);
+  for (const m of [-1, 1]) { disc(m * 5, -20, 2.2, '#16100c', c); disc(m * 5 - .7, -20.7, .8, '#fff', c); }
+  c.restore();
+}
+
+function drawPetAt(p) {
+  const hop = Math.sin(Math.min(1, p.hop / .7) * Math.PI * 2) * 10 * Math.min(1, p.hop * 3), y = p.y - p.dir * 118;
+  softShadow(ctx, p.petX + 4, y + 6, 26 - Math.abs(hop), 20 - Math.abs(hop) * .6, .35);
+  ctx.save(); ctx.translate(p.petX, y - Math.abs(hop)); if (p.dir > 0) ctx.rotate(Math.PI);
+  drawPet(ctx, myPet(p), performance.now() / 1000, p.petWalk, p.dir > 0 ? -1 : 1);
+  ctx.restore();
+}
+
+// ---- Character heads and flow swirls ----
+function charHead(c, who, hair) {
+  const st = who.style, dark = '#0000002e';
+  if (st === 'long') { oval(0, 14, 21, 25, hair, c); oval(0, 20, 13, 17, dark, c); }
+  if (st === 'ponytail') { line([[0, 10], [5, 26], [-3, 40]], 11, hair, c); disc(0, 17, 5, '#1577c9', c); }
+  if (st === 'buns') for (const m of [-1, 1]) { disc(m * 17, 9, 10, hair, c); disc(m * 17, 9, 5, dark, c); }
+  if (st === 'ninja') for (const m of [-1, 1]) line([[0, 14], [m * 8, 28], [m * 5 + 4, 42]], 5, '#c92a2a', c);
+  if (st === 'cat') for (const m of [-1, 1]) { shape([[m * 4, -14], [m * 19, -31], [m * 20, -4]], hair, c); shape([[m * 9, -14], [m * 17, -25], [m * 17, -8]], '#ffd9ea', c); }
+  if (st === 'dragon') for (const m of [-1, 1]) { line([[m * 9, -8], [m * 19, -22], [m * 16, -36]], 7, '#c99a35', c); line([[m * 9, -8], [m * 19, -22], [m * 16, -36]], 3, '#fff0b0', c); }
+  if (st === 'demon') for (const m of [-1, 1]) { line([[m * 12, -6], [m * 25, -12], [m * 27, -28]], 8, '#1d1a16', c); line([[m * 25, -14], [m * 27, -28]], 4, '#c92a2a', c); }
+  if (st === 'spiky' || st === 'cat' || st === 'demon') shape(ray(9, 27, 17, .15), hair, c);
+  if (st === 'dragon') { shape(ray(7, 28, 16, .2), hair, c); for (const y of [2, 14, 26]) shape([[-6, y + 5], [0, y - 7], [6, y + 5]], '#7fe0c8', c); }
+  orb(c, 0, 4, 18, 16, hair);
+  if (st === 'topknot') { disc(0, 8, 9, dark, c); disc(0, 7, 8, hair, c); line([[-5, 12], [5, 12]], 3, '#fff', c); }
+  if (st === 'ninja') { line([[-16, -5], [16, -5]], 8, '#c92a2a', c); line([[-6, -6], [6, -6]], 6, '#cfd8e3', c); }
+  else if (!st || who.band) line([[-16, -3], [16, -3]], 5, who.band || '#fff', c);
+  oval(-5, 7, 7, 4, '#ffffff40', c);
+}
+
+function drawFlow(c, f, t) {
+  const [deep, light] = f.colors;
+  c.save(); c.lineCap = 'round';
+  for (let i = 0; i < 3; i++) for (const [color, width] of [[deep, 13], [light, 5]]) {
+    c.beginPath(); c.arc(0, 0, 58 + i * 7, t * 2.6 + i * 2.1, t * 2.6 + i * 2.1 + 1.5); c.strokeStyle = color; c.lineWidth = width - i * 1.5; c.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = -t * 1.8 + i * 1.05, d = 48 + 24 * ((t * .8 + i * .37) % 1);
+    disc(Math.cos(a) * d, Math.sin(a) * d, 5, deep, c); disc(Math.cos(a) * d, Math.sin(a) * d, 2.5, light, c);
+  }
+  c.restore();
+}
+
+function drawChar(c, who, shirt) {
+  const skin = who.skin || '#eeb88f';
+  orb(c, 0, 4, 40, 19, shirt); oval(0, 13, 28, 4, '#ffffff30', c);
+  orb(c, 0, -17, 5, 5, skin); orb(c, -18, 1, 5, 5, skin); orb(c, 18, 1, 5, 5, skin); orb(c, 0, 0, 18, 18, skin);
+  charHead(c, who, who.hair || '#6b3a1c');
+}
+
+// The player, seen from above, gripping the racket
+function drawPlayer(p) {
+  const s = Math.sin(p.swing / SWING * Math.PI), a = -.45 * s, k = racket(p), size = batSize(p);
+  const awake = p.awake > 0 && chosenHero(p), fx = (p.fling || 0) * s * -p.dir;   // fx: rubber arm stretch
+  const hand = [fx - Math.sin(a) * 52, Math.cos(a) * 52 - 22 * s];
+  const who = person(p), skin = who.skin || p.skin;
+  const step = Math.sin(p.walk) * 9, bx = -26, by = 94;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if (p.dir > 0) ctx.rotate(Math.PI);            // top player faces down the table
+  const sh = p.dir > 0 ? -1 : 1;                 // keep every shadow falling down-right
+  if (inFlow(p)) { ctx.save(); ctx.translate(bx, by); drawFlow(ctx, myFlow(p), performance.now() / 1000); ctx.restore(); }
+  if (awake) {
+    ctx.save(); ctx.translate(bx, by - 4);
+    if (p.awake < 2 && state === 'play') ctx.globalAlpha = .55 + .45 * Math.sin(performance.now() / 60);   // flickers when nearly over
+    heroAura(ctx, awake.id, performance.now() / 1000); ctx.restore();
+  }
+  softShadow(ctx, bx + 10 * sh, by + 12 * sh, 58, 32, .4);
+  softShadow(ctx, fx + 10 * sh, -22 * s + 14 * sh, 42 * size, 42 * size, .3);
+  if (p.energy >= charge(p) || p.armed) {                                          // glow when charged
+    const pulse = 4 + 3 * Math.sin(performance.now() / 130);
+    disc(fx, -22 * s, 40 * size + pulse, p.armed ? '#ff6a1f99' : '#fff6b8a0');
+  }
+
+  for (const m of [-1, 1]) { orb(ctx, bx + m * 15 + step, by - 9, 9.5, 15, '#e9e9ec', sh); oval(bx + m * 15 + step, by - 18, 5, 4, p.color); }
+  limb(ctx, [[bx - 30, by], [bx - 38, by - 24], [bx - 24, by - 38]], 13, skin);   // free arm
+  limb(ctx, [[bx - 30, by], [bx - 36, by - 14]], 18, p.shirt);
+  limb(ctx, [[bx + 30, by], [bx + 42, by - 18], hand], 13, skin);                 // racket arm
+  limb(ctx, [[bx + 30, by], [bx + 39, by - 12]], 18, p.shirt);
+  orb(ctx, bx, by, 41, 20, p.shirt, sh);
+  line([[bx - 12, by - 17], [bx, by - 12], [bx + 12, by - 17]], 3, tint(p.shirt, .25));   // collar
+
+  ctx.save(); ctx.translate(fx, -22 * s); ctx.rotate(a); drawRacket(ctx, k, p.color, size); ctx.restore();
+  for (const i of [-5, 1, 7]) line([[hand[0] - 7, hand[1] + i], [hand[0] + 7, hand[1] + i]], 5, skin);
+
+  orb(ctx, bx, by - 21, 5, 5, skin, sh);                                      // nose, ears, head
+  orb(ctx, bx - 18, by - 3, 5, 5, skin, sh); orb(ctx, bx + 18, by - 3, 5, 5, skin, sh);
+  orb(ctx, bx, by - 4, 18, 18, skin, sh);
+  if (awake) { ctx.save(); ctx.translate(bx, by - 4); heroHead(ctx, awake.id); ctx.restore(); } else {
+    ctx.save(); ctx.translate(bx, by - 4); charHead(ctx, who, who.hair || p.hair); ctx.restore();
+  }
+  if (p.frozen > 0) {                                                           // block of ice
+    ctx.fillStyle = '#9fe4ff8c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(bx - 50, by - 42, 100, 72, 12); ctx.fill(); ctx.stroke();
+    line([[bx - 38, by - 18], [bx - 24, by - 32]], 4, '#ffffffd0');
+  }
+  ctx.restore();
+}
+
+function drawCoin(x, y) {
+  const w = .35 + .65 * Math.abs(Math.cos(performance.now() / 450));
+  softShadow(ctx, x + 6, y + 8, 20 * w + 4, 20, .4);
+  orb(ctx, x, y, 17 * w, 17, '#b37a0a'); orb(ctx, x, y, 13.5 * w, 13.5, '#f5c542'); oval(x - 3 * w, y - 4, 4 * w, 6, '#fff6c8b0');
+}
+
+// ---- Sparks and screen shake ----
+let parts = [], shake = 0;
+function sparks(x, y, colors, n, power) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 7, v = power * (.3 + Math.random() * .7);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .35 + Math.random() * .35, color: colors[i % colors.length], size: 2 + Math.random() * 3 });
+  }
+}
+function updateFx(dt) {
+  for (const o of parts) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= .9; o.vy *= .9; o.life -= dt; }
+  parts = parts.filter(o => o.life > 0);
+  shake = Math.max(0, shake - dt * 30);
+}
+
+// ---- The arena: floor, boards, table and net, drawn once into a hidden canvas ----
+const arena = document.createElement('canvas');
+arena.width = W * 2; arena.height = (H + TOP * 2) * 2;
+function buildArena() {
+  const c = arena.getContext('2d');
+  c.setTransform(2, 0, 0, 2, 0, TOP * 2);
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+  const tones = ['#d9a66b', '#d09a5f', '#dcab73', '#cc955a'];
+  for (let y = -TOP, i = 0; y < H + TOP; y += 34, i++) {             // planks
+    box(0, y, W, 34, tones[i % 4], c);
+    for (let g = 0; g < 5; g++) { const gy = y + 4 + rnd() * 26; line([[0, gy], [W, gy + rnd() * 4 - 2]], 1, rnd() > .5 ? '#ffffff14' : '#7a4a2014', c); }
+    box(0, y, W, 1.5, '#8a5a2c55', c);
+    for (let x = (i * 151) % 260 - 260; x < W; x += 260) box(x, y, 1.5, 34, '#8a5a2c55', c);
+  }
+  const light = c.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 620);
+  light.addColorStop(0, '#fff6e030'); light.addColorStop(1, '#3a1e0a55');
+  c.fillStyle = light; c.fillRect(0, -TOP, W, H + TOP * 2);
+  c.filter = 'blur(18px)';                                              // ceiling lights shining on the varnish
+  for (const [x, y] of [[150, 40], [490, 40], [150, 720], [490, 720]]) { c.fillStyle = '#fff8e638'; c.beginPath(); c.ellipse(x, y, 60, 22, 0, 0, 7); c.fill(); }
+  c.filter = 'none';
+
+  for (const x of [8, W - 30]) {                                       // side boards
+    c.filter = 'blur(6px)'; box(x + 6, T - 32, 22, B - T + 76, '#2a14064d', c); c.filter = 'none';
+    const g = c.createLinearGradient(x, 0, x + 22, 0); g.addColorStop(0, '#1d4f8a'); g.addColorStop(1, '#123762');
+    c.fillStyle = g; c.beginPath(); c.roundRect(x, T - 40, 22, B - T + 80, 4); c.fill();
+    box(x, T - 40, 22, 3, '#ffffff55', c);
+    c.save(); c.translate(x + 11, H / 2); c.rotate(x < W / 2 ? -Math.PI / 2 : Math.PI / 2);
+    c.font = '800 13px Rubik, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffffd0';
+    for (const o of [-190, 0, 190]) c.fillText(o ? 'Ping pong cup' : 'Haoran vs Vir', o, 1);
+    c.restore();
+  }
+
+  c.filter = 'blur(14px)'; c.fillStyle = '#3a1e0a70'; c.beginPath(); c.roundRect(L + 10, T + 16, R - L + 4, B - T + 10, 10); c.fill();   // table shadow
+  c.filter = 'blur(4px)'; c.fillStyle = '#2a140660'; c.fillRect(L + 4, B + 6, R - L, 10); c.filter = 'none';
+  box(L, B, R - L, 11, '#0f3866', c); box(L, B + 9, R - L, 2, '#0a284a', c);                        // front edge
+  const top = c.createLinearGradient(L, T, R, B); top.addColorStop(0, '#2f7bd0'); top.addColorStop(1, '#1a539b');
+  c.fillStyle = top; c.fillRect(L, T, R - L, B - T);
+  c.fillStyle = '#ffffff10'; c.beginPath(); c.moveTo(L + 120, T); c.lineTo(L + 260, T); c.lineTo(L + 60, B); c.lineTo(L, B); c.lineTo(L, T + 300); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(L + 3, T + 3, R - L - 6, B - T - 6);
+  box(W / 2 - 1, T, 2, B - T, '#ffffffb8', c);
+
+  const net = H / 2;
+  c.filter = 'blur(5px)'; c.fillStyle = '#00000050'; c.fillRect(L - 8, net + 6, R - L + 22, 10); c.filter = 'none';
+  box(L - 16, net - 6, R - L + 32, 12, '#0d2340d8', c);
+  c.save(); c.beginPath(); c.rect(L - 16, net - 6, R - L + 32, 12); c.clip();
+  for (let x = L - 16; x < R + 16; x += 5) line([[x, net - 6], [x + 6, net + 6]], 1, '#ffffff38', c);
+  for (let x = L - 16; x < R + 22; x += 5) line([[x, net - 6], [x - 6, net + 6]], 1, '#ffffff38', c);
+  c.restore();
+  box(L - 16, net - 7, R - L + 32, 3.5, '#fff', c);
+  for (const x of [L - 24, R + 14]) {                                  // posts and clamps
+    c.fillStyle = '#2a2724'; c.beginPath(); c.roundRect(x, net - 10, 10, 20, 3); c.fill();
+    box(x + 2, net - 8, 3, 16, '#ffffff40', c);
+  }
+}
+buildArena();
+document.fonts?.ready.then(buildArena);
+
+function draw() {
+  ctx.save();
+  if (shake) ctx.translate((Math.random() - .5) * shake * 2, (Math.random() - .5) * shake * 2);
+  drawScene();
+  ctx.restore();
+}
+
+function drawScene() {
+  ctx.clearRect(-20, -TOP - 20, W + 40, H + TOP * 2 + 40);
+  ctx.drawImage(arena, 0, -TOP, W, H + TOP * 2);
+  const net = H / 2;
+  if (coin) drawCoin(coin.x, coin.y);
+  for (const p of players) {
+    if (p.wall) { const y = p.dir > 0 ? T - 8 : B; box(L - 8, y, R - L + 16, 8, '#ffd34d'); box(L - 8, y, R - L + 16, 2, '#fff'); }
+    if (p.dash > 0) for (const o of [-16, 0, 16]) line([[p.dashFrom, p.y + o], [p.x, p.y + o]], 14 * p.dash, '#ffe14d');
+  }
+  for (const p of players) drawPetAt(p);
+  players.forEach(drawPlayer);
+
+  const h = height();
+  const flown = Math.abs(ball.y - ball.y0);
+  if (ball.fx === 'ghost' && flown > 130 && flown < 420) ctx.globalAlpha = .07;
+  if (ball.fx === 'fire' || ball.fx === 'curve') for (let i = 9; i > 0; i--) {
+    const t = i * .014;
+    disc(ball.x - ball.vx * t, ball.y - ball.vy * t, (9 + h * .1) * (1.5 - i * .13), ball.fx === 'curve' ? '#ff9dcb70' : i > 5 ? '#e8641b90' : '#ffc02eb0');
+  }
+  if (state === 'play' && !ball.fx) for (let i = 4; i > 0; i--) disc(ball.x - ball.vx * i * .012, ball.y - ball.vy * i * .012, 8 - i, '#ffffff24');
+  softShadow(ctx, ball.x + h * .6, ball.y + h * .8, 12 + h * .15, 10 + h * .12, Math.max(.18, .5 - h * .008));
+  const rad = 9 + h * .1;
+  if (ball.fx === 'fire') disc(ball.x, ball.y, rad + 7, '#ffb34766');
+  orb(ctx, ball.x, ball.y, rad, rad, '#f3ede2');
+  disc(ball.x - rad * .38, ball.y - rad * .42, rad * .22, '#ffffffe0');
+  ctx.globalAlpha = 1;
+
+  for (const o of parts) { ctx.globalAlpha = Math.min(1, o.life * 3); disc(o.x, o.y, o.size, o.color); }
+  ctx.globalAlpha = 1;
+  ctx.font = '800 26px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const o of pops) {
+    ctx.globalAlpha = Math.min(1, o.life * 2); ctx.lineWidth = 6; ctx.strokeStyle = '#1d1a16'; ctx.strokeText(o.text, o.x, o.y);
+    ctx.fillStyle = '#ffd34d'; ctx.fillText(o.text, o.x, o.y);
+  }
+  ctx.globalAlpha = 1;
+
+  const text = paused ? 'Paused: press any key' : message;
+  if (cut) { drawCut(); return; }
+  if (text) {
+    ctx.font = '800 28px Rubik, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + 48;
+    ctx.fillStyle = '#00000040'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2 + 4, net - 25, w, 60, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, net - 30, w, 60, 14); ctx.fill();
+    box(W / 2 - w / 2 + 14, net + 24, w - 28, 3, server ? '#c92a2a' : '#1d1a16');
+    ctx.fillStyle = '#1d1a16'; ctx.fillText(text, W / 2, net + 2);
+  }
+}
+
+// ---- Shop window ----
+const dlg = document.getElementById('dlg');
+// Both shelves work the same way; own/use name the fields in bank
+const SHELVES = [
+  { el: 'rackets', list: RACKETS, own: 'owned', use: 'using', text: k => `<p>${k.info}</p><p><b class="pw">${k.title}</b><br>${k.does}</p>`,
+    draw(c, k) { c.translate(60, 50); c.scale(.88, .88); drawRacket(c, k, '#1d1a16'); }, swap: clearPowers },
+  { el: 'heroes', list: HEROES, own: 'heroOwned', use: 'heroUsing', text: h => `<p>${h.does}</p><p>Inspired by ${h.from}</p>`,
+    draw(c, h) { c.translate(60, h.id === 'fox' ? 46 : 60); c.scale(.66, .66); drawHero(c, h.id, .3); }, swap(p) { p.rage = p.awake = 0; } }
+];
+for (const f of SHELVES) {
+  const el = document.getElementById(f.el);
+  el.innerHTML = f.list.map(k => `<div class="item"><canvas width="240" height="240"></canvas>
+  <b>${k.name}</b>${f.text(k)}<p>${k.price ? k.price + ' coins' : 'Free'}</p>
+  <div class="buy"><button id="b0-${k.id}"></button><button id="b1-${k.id}"></button></div></div>`).join('');
+  el.querySelectorAll('canvas').forEach((v, i) => { const c = v.getContext('2d'); c.scale(2, 2); f.draw(c, f.list[i]); });
+}
+
+function showShop() {
+  for (const f of SHELVES) for (const k of f.list) for (const i of [0, 1]) {
+    const b = document.getElementById(`b${i}-${k.id}`), owned = bank[f.own][i].includes(k.id), on = bank[f.use][i] === k.id;
+    b.textContent = `${players[i].side}: ${on ? 'using' : owned ? 'use' : 'buy'}`;
+    b.className = on ? 'on' : '';
+    b.disabled = !owned && bank.coins[i] < k.price;
+    b.onclick = () => {
+      if (!bank[f.own][i].includes(k.id)) {
+        if (bank.coins[i] < k.price) return;
+        bank.coins[i] -= k.price; bank[f.own][i].push(k.id); sound(880);
+      }
+      if (bank[f.use][i] !== k.id) f.swap(players[i]);         // a new choice starts uncharged
+      bank[f.use][i] = k.id; saveBank(); showShop();
+    };
+  }
+}
+document.getElementById('shop').addEventListener('click', e => {
+  keys.clear(); e.currentTarget.blur(); showShop(); dlg.showModal();
+});
+document.getElementById('close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
+
+// ---- Accounts window ----
+const acc = document.getElementById('acc'), codeBox = document.getElementById('code');
+const note = text => { document.getElementById('note').textContent = text; };
+const pack = a => 'PP1.' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a))));
+function unpack(text) {
+  const raw = text.replace(/\s/g, '');
+  if (!raw.startsWith('PP1.')) throw new Error('not a save code');
+  const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.slice(4)), c => c.charCodeAt(0))));
+  if (!a || typeof a !== 'object' || !a.id || !a.name) throw new Error('not an account');
+  return cleanAccount(a, 'Player');
+}
+let sure = '';                  // which risky button was pressed once already
+
+function takeSeat(i, id) {
+  saveBank();
+  if (book.seats[1 - i] === id) book.seats.reverse(); else book.seats[i] = id;
+  sitDown(); newGame(); showAccounts();
+  note(`${players[i].name} now plays as ${players[i].side}. A new match is ready.`);
+}
+
+function showAccounts() {
+  const focus = document.activeElement?.id;
+  document.getElementById('people').replaceChildren(...book.accounts.map(a => {
+    const card = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'), row = document.createElement('div');
+    card.className = 'person'; row.className = 'row'; h.textContent = a.name;
+    p.textContent = `${a.coins} coins, ${a.wins} ${a.wins === 1 ? 'win' : 'wins'} in ${a.games} ${a.games === 1 ? 'match' : 'matches'}, ${a.owned.length} of ${RACKETS.length} rackets, ${a.heroOwned.length} of ${HEROES.length} awakenings, ${a.chars.length} of ${CHARS.length} characters, ${a.flows.length} of ${FLOWS.length} flows, ${a.pets.length} of ${PETS.length} pets`;
+    const button = (id, text, look, off, click) => {
+      const b = document.createElement('button');
+      b.id = id + a.id; b.textContent = text; b.className = look; b.disabled = off; b.onclick = click; row.append(b);
+    };
+    for (const i of [0, 1]) {
+      const here = book.seats[i] === a.id;
+      button('seat' + i, here ? `Playing as ${players[i].side}` : `Play as ${players[i].side}`, (i ? 'r' : '') + (here ? ' on' : ''), here, () => takeSeat(i, a.id));
+    }
+    button('copy', 'Copy save code', 'plain', false, async () => {
+      const code = pack(a);
+      try { await navigator.clipboard.writeText(code); note(`Save code for ${a.name} copied.`); }
+      catch { codeBox.value = code; codeBox.focus(); codeBox.select(); note(`The save code for ${a.name} is in the box below. Copy it from there.`); }
+    });
+    button('del', sure === 'del' + a.id ? 'Really delete?' : 'Delete', 'plain', book.seats.includes(a.id), () => {
+      if (sure !== 'del' + a.id) { sure = 'del' + a.id; showAccounts(); return; }
+      sure = ''; book.accounts = book.accounts.filter(b => b !== a); saveBank(); showAccounts(); note(`${a.name} was deleted.`);
+    });
+    card.append(h, p, row); return card;
+  }));
+  if (focus) document.getElementById(focus)?.focus();
+}
+
+document.getElementById('newacc').addEventListener('submit', e => {
+  e.preventDefault();
+  const box = document.getElementById('accinput'), name = box.value.trim();
+  if (!name) { note('Type a name first.'); box.focus(); return; }
+  if (book.accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) { note(`There is already an account called ${name}.`); return; }
+  book.accounts.push(cleanAccount({ name }, 'Player')); box.value = ''; saveBank(); showAccounts();
+  note(`Account ${name} created. Pick Black or Red to play with it.`);
+});
+codeBox.addEventListener('input', () => { sure = ''; });
+document.getElementById('load').addEventListener('click', () => {
+  let a;
+  try { a = unpack(codeBox.value); } catch { note('That save code does not work. Check that you copied all of it.'); return; }
+  const at = book.accounts.findIndex(b => b.id === a.id);
+  if (at >= 0 && sure !== 'load') { sure = 'load'; note(`This replaces the progress ${book.accounts[at].name} has here. Press Load code again to go ahead.`); return; }
+  sure = ''; codeBox.value = '';
+  if (at >= 0) book.accounts[at] = a; else book.accounts.push(a);
+  sitDown(); saveBank(); showAccounts(); note(`${a.name} loaded.`);
+});
+document.getElementById('accounts').addEventListener('click', e => {
+  keys.clear(); e.currentTarget.blur(); sure = ''; showAccounts();
+  note(canSave ? '' : 'This browser is blocking saves. Copy your save codes before you close the page.');
+  acc.showModal();
+});
+document.getElementById('accclose').addEventListener('click', () => acc.close());
+acc.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
+// The game is open in two tabs: take over what the other one saved
+addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { loadBook(JSON.parse(e.newValue)); } catch { return; }
+  for (const i of [0, 1]) for (const id of ['m', 'w']) document.getElementById(id + i).textContent = bank.coins[i];
+  if (acc.open) showAccounts();
+  if (dlg.open) showShop();
+  if (sum.open) showSummon();
+});
+
+// ---- Summon window ----
+const sum = document.getElementById('sum'), gotBox = document.getElementById('got');
+const BANNERS = [
+  { key: 'char', title: 'Characters', one: 'character', list: CHARS, own: 'chars', use: 'char', pulls: 'charPulls', pity: 'charPity', shelf: 'chars',
+    draw(c, k, t, i) { c.translate(60, 60); c.scale(1.15, 1.15); drawChar(c, k, players[i].shirt); } },
+  { key: 'flow', title: 'Flows', one: 'flow', list: FLOWS, own: 'flows', use: 'flow', pulls: 'flowPulls', pity: 'flowPity', shelf: 'flows',
+    draw(c, k, t, i) { c.translate(60, 60); c.scale(.68, .68); drawFlow(c, k, t); drawChar(c, person(players[i]), players[i].shirt); } },
+  { key: 'pet', title: 'Pets', one: 'pet', list: PETS, own: 'pets', use: 'pet', pulls: 'petPulls', pity: 'petPity', shelf: 'pets',
+    draw(c, k, t) { softShadow(c, 64, 70, 40, 34, .35); c.translate(60, 66); c.scale(1.45, 1.45); drawPet(c, k, t); } }
+];
+let buyer = 0;                  // which player is summoning
+
+function rollOne(b, i) {
+  bank[b.pulls][i]++; bank[b.pity][i]++;
+  let rarity = 'Legendary';
+  if (bank[b.pity][i] < PITY) {
+    let n = Math.random() * 100;
+    for (const name of ['Common', 'Rare', 'Epic', 'Legendary']) { rarity = name; if ((n -= RARITY[name].odds) < 0) break; }
+  }
+  if (rarity === 'Legendary') bank[b.pity][i] = 0;
+  const pool = b.list.filter(k => k.rarity === rarity), item = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !bank[b.own][i].includes(item.id);
+  if (isNew) bank[b.own][i].push(item.id); else bank.coins[i] += REFUND;
+  return { item, tag: isNew ? 'New!' : `Repeat: ${REFUND} coins back` };
+}
+
+function summon(b, times) {
+  const i = buyer, free = times === 1 && bank[b.pulls][i] === 0, cost = free ? 0 : times === 5 ? SUMMON5 : SUMMON;
+  if (bank.coins[i] < cost) return;
+  bank.coins[i] -= cost;
+  const got = Array.from({ length: times }, () => rollOne(b, i));
+  saveBank(); showSummon();
+  gotBox.replaceChildren(...got.map((g, n) => { const el = itemCard(b, g.item, g.tag); el.style.animationDelay = n * .18 + 's'; return el; }));
+  gotBox.scrollIntoView({ block: 'center' });
+  got.forEach((g, n) => setTimeout(() => sound(g.item.rarity === 'Legendary' ? 1180 : g.item.rarity === 'Epic' ? 880 : 560), n * 180));
+}
+
+function itemCard(b, k, tag) {
+  const i = buyer, owned = bank[b.own][i].includes(k.id), on = bank[b.use][i] === k.id, look = RARITY[k.rarity];
+  const el = document.createElement('div');
+  el.className = 'item' + (owned ? '' : ' locked');
+  el.innerHTML = `<canvas width="240" height="240"></canvas><span class="tag" style="--tag:${look.color};--tagink:${look.ink || '#fff'}">${k.rarity}</span>
+    <b>${k.name}</b><p>${k.does}</p>${tag ? `<p><b class="pw">${tag}</b></p>` : ''}<div class="row"><button class="${i ? 'r' : ''}${on ? ' on' : ''}">${on ? 'Using' : owned ? 'Use' : 'Not found yet'}</button></div>`;
+  const c = el.querySelector('canvas').getContext('2d'), btn = el.querySelector('button');
+  c.scale(2, 2); b.draw(c, k, .4, i);
+  if (!tag) btn.id = 'use-' + k.id;
+  btn.disabled = !owned || on;
+  btn.onclick = () => {
+    bank[b.use][i] = k.id; players[i].energy = Math.min(players[i].energy, charge(players[i]));
+    saveBank(); showSummon();
+    if (tag) { btn.textContent = 'Using'; btn.disabled = true; }
+  };
+  return el;
+}
+
+function showSummon() {
+  const i = buyer, focus = document.activeElement?.id;
+  for (const n of [0, 1]) {
+    const b = document.getElementById('sum' + n);
+    b.textContent = `${players[n].name} (${players[n].side}): ${bank.coins[n]} coins`; b.classList.toggle('on', n === i); b.setAttribute('aria-pressed', n === i);
+  }
+  document.getElementById('banners').innerHTML = BANNERS.map(b => {
+    const free = bank[b.pulls][i] === 0, left = PITY - bank[b.pity][i];
+    return `<div class="panel"><h3>${b.title}</h3><p>Common 55%, Rare 28%, Epic 13%, Legendary 4%. ${left <= 1 ? 'Your next summon is a sure Legendary.' : `A Legendary is certain within ${left} summons.`}</p>
+      <div class="row"><button id="one-${b.key}" class="${i ? 'r' : ''}" ${!free && bank.coins[i] < SUMMON ? 'disabled' : ''}>${free ? 'First one free' : `Summon 1: ${SUMMON} coins`}</button>
+      <button id="five-${b.key}" class="${i ? 'r' : ''}" ${bank.coins[i] < SUMMON5 ? 'disabled' : ''}>Summon 5: ${SUMMON5} coins</button></div></div>`;
+  }).join('');
+  for (const b of BANNERS) {
+    document.getElementById('one-' + b.key).onclick = () => summon(b, 1);
+    document.getElementById('five-' + b.key).onclick = () => summon(b, 5);
+    document.getElementById(b.shelf).replaceChildren(...b.list.map(k => itemCard(b, k)));
+  }
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+}
+for (const n of [0, 1]) document.getElementById('sum' + n).addEventListener('click', () => { buyer = n; gotBox.replaceChildren(); showSummon(); });
+document.getElementById('summon').addEventListener('click', e => {
+  keys.clear(); e.currentTarget.blur(); gotBox.replaceChildren(); showSummon(); sum.showModal(); sum.scrollTop = 0;
+});
+document.getElementById('sumclose').addEventListener('click', () => sum.close());
+sum.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
+
+let audio;
+function sound(freq) {
+  try {
+    audio ??= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = freq; o.connect(g).connect(audio.destination);
+    g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
+    o.start(t); o.stop(t + .1);
+  } catch { /* the game works without sound */ }
+}
+
+function press(code) {
+  if (paused) { paused = false; return; }
+  keys.add(code);
+  for (const p of players) { if (p.hit === code) swing(p); if (p.special === code) useAbility(p); if (p.awaken === code) awaken(p); }
+}
+
+addEventListener('keydown', e => {
+  if (inMenu()) return;
+  if (codes.has(e.code)) e.preventDefault();     // stop arrows scrolling the page
+  if (!e.repeat && (paused || codes.has(e.code))) press(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); if (state === 'play') paused = true; });
+for (const b of document.querySelectorAll('[data-k]')) {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); press(b.dataset.k); });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(type, () => keys.delete(b.dataset.k));
+}
+document.getElementById('c').addEventListener('pointerdown', () => { window.focus(); paused = false; });
+document.getElementById('new').addEventListener('click', e => { newGame(); e.currentTarget.blur(); });
+
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!paused && !inMenu()) updateFx(dt);
+  if (!paused && !inMenu()) for (; dt > 0; dt -= 1 / 120) update(Math.min(dt, 1 / 120));
+  draw(); showPower();
+  requestAnimationFrame(frame);
+}
+
+let started = false;
+function start(saved) {
+  if (started) return;
+  started = true;
+  loadBook(saved?.book);
+  const left = book.score;                       // carry on with an unfinished match
+  newGame();
+  if (left[0] + left[1] > 0 && !(Math.max(...left) >= WIN && Math.abs(left[0] - left[1]) >= 2)) {
+    score = [...left]; book.score = [...left]; saveBank(); startServe();
+  }
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ book }));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+setTimeout(() => start(), 1500);       // start anyway if the page around the game never answers
+}
+</script>
+</body>
+</html>
