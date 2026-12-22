@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gloop's Drive-Thru</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#1f1630;--sign:#ff4f8b;--ok:#1d9a5b;--bad:#d6334a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(#24124a,#5a2a7a 60%,#3a3a44 60%);color:var(--ink);
+  font:500 16px/1.4 system-ui,sans-serif;display:flex;justify-content:center;padding:14px}
+.wrap{width:100%;max-width:980px;display:grid;gap:12px}
+h1{margin:0;text-align:center;color:#fff;font-size:clamp(28px,6vw,48px);letter-spacing:1px;
+  text-shadow:0 0 8px var(--sign),0 0 22px var(--sign);animation:flick 4s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%,95%{opacity:.35}}
+.tag{text-align:center;color:#ffd6e6;margin:-6px 0 0}
+.top{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.robot{width:120px;height:120px;background:#9aa4b8;border:5px solid #59627a;border-radius:18px;position:relative;transition:transform .1s}
+.robot.talk{animation:bob .25s 3}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.eye{position:absolute;top:30px;width:24px;height:24px;background:#7fffd4;border-radius:50%;box-shadow:0 0 10px #7fffd4;transition:.2s}
+.eye.l{left:22px}.eye.r{right:22px}
+.angry .eye{background:#ff5a5a;box-shadow:0 0 12px #ff5a5a;border-radius:4px 4px 50% 50%}
+.mouth{position:absolute;bottom:22px;left:28px;right:28px;height:14px;background:repeating-linear-gradient(90deg,#333 0 6px,#bbb 6px 10px);border-radius:4px}
+.bubble{background:#fff;border-radius:16px;padding:14px 16px;font-size:18px;font-weight:700;min-height:70px;position:relative}
+.bubble:before{content:"";position:absolute;left:-12px;top:26px;border:8px solid transparent;border-right:12px solid #fff;border-left:0}
+.bars{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;color:#fff;font-weight:700}
+.meter{height:20px;background:#0006;border-radius:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffd34d,#5ae08a);background-size:300px 100%;transition:width .2s}
+.cars{font-size:22px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.robot{width:90px;height:90px}.eye{top:22px;width:18px;height:18px}}
+.card{background:#fff8e6;border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
+.card h2{margin:0;font-size:18px}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px;cursor:pointer;background:var(--ink);color:#fff;min-height:44px}
+button:active{transform:translateY(2px)}
+.menu button{background:#ffcf3a;color:var(--ink);text-align:left;line-height:1.2}
+.menu button small{display:block;font-weight:500;opacity:.7}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:8px;padding:6px 8px}
+li.done{text-decoration:line-through;opacity:.5}
+li button{background:var(--bad);padding:4px 10px;min-height:32px;font-size:13px}
+.go{background:var(--ok);font-size:18px}
+.empty{opacity:.6;font-style:italic}
+.overlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay .card{max-width:440px;text-align:center;font-size:17px}
+.overlay h2{font-size:28px}
+.hidden{display:none}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GLOOP'S DRIVE-THRU</h1>
+  <p class="tag">"Food? Probably!" · Order #<span id="lvl">1</span> · Score <span id="score">0</span></p>
+
+  <div class="top">
+    <div class="robot" id="robot"><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+    <div class="bubble" id="say">WELCOME TO GLOOP'S. I AM ORDER-BOT 3. I HAVE BEEN AWAKE FOR 41 YEARS.</div>
+  </div>
+
+  <div class="bars">
+    <div><div style="font-size:13px">ROBOT PATIENCE</div><div class="meter"><i id="pat"></i></div></div>
+    <div class="cars" id="cars" title="Cars waiting behind you">🚗</div>
+    <button id="mute" title="Sound on/off">🔊</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>📋 Menu board <small style="font-weight:500">(tap to say it into the speaker)</small></h2>
+      <div class="menu" id="menu"></div>
+    </div>
+    <div class="card">
+      <h2>📝 Your family wants</h2>
+      <ul id="want"></ul>
+    </div>
+    <div class="card">
+      <h2>📺 What the robot heard</h2>
+      <ul id="heard"></ul>
+      <button class="go" id="submit">That's everything!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="card">
+    <h2 id="ovT">🍔 Gloop's Drive-Thru</h2>
+    <p id="ovP">Order exactly what's on your family's list. Order-Bot 3 has terrible hearing, so check its screen and cancel anything it got wrong. Hurry: its patience drains, and the cars behind you keep honking.</p>
+    <button class="go" id="ovB">Pull up to the speaker</button>
+  </div>
+</div>
+
+<script>
+const MENU = [
+  {n:"Gloop Burger", d:"structurally sound", m:"Glob Burger"},
+  {n:"Glob Burger", d:"structurally unsound", m:"Gloop Burger"},
+  {n:"Soggy Fries", d:"pre-dunked", m:"Foggy Fries"},
+  {n:"Foggy Fries", d:"can't see them", m:"Soggy Fries"},
+  {n:"Suspicious Nuggets", d:"they know things", m:"Delicious Nuggets"},
+  {n:"Delicious Nuggets", d:"legally", m:"Suspicious Nuggets"},
+  {n:"Lukewarm Shake", d:"room temperature", m:"Earthquake Shake"},
+  {n:"Earthquake Shake", d:"it shakes you", m:"Lukewarm Shake"},
+  {n:"Pickle on a Stick", d:"one pickle. one stick.", m:"Nickel on a Stick"},
+  {n:"Decorative Salad", d:"do not eat", m:"Pickle on a Stick"},
+  {n:"Large Regret", d:"drink · bottomless", m:"Barge Regret"},
+  {n:"Ice Cream", d:"machine broken", m:null},
+];
+const FAKE = ["Nickel on a Stick","Barge Regret"]; // items not on the menu that the robot can mishear
+const HEAR = ["COPY THAT. ONE {x}.","{x}. A BOLD CHOICE.","ADDING {x}. MY CIRCUITS WEEP.","{x}. GOT IT. PROBABLY.","ONE {x}. I WILL TELL NO ONE."];
+const STATIC = ["*KSSHHHHH* ...SORRY, A PIGEON SAT ON THE SPEAKER. SAY AGAIN?","*KRRRZZT* WHAT? I WAS ON MY BREAK. IN MY HEAD.","PLEASE SPEAK LOUDER. NO, NOT THAT LOUD."];
+const ICE = ["THE ICE CREAM MACHINE IS BROKEN.","THE ICE CREAM MACHINE IS ON STRIKE.","THERE IS NO ICE CREAM MACHINE. THERE NEVER WAS.","THE ICE CREAM MACHINE IS BROKEN. AND SO AM I."];
+const UNDO = ["OH, SO YOU *DIDN'T* WANT {x}. FASCINATING.","DELETING {x}. I WILL REMEMBER THIS.","FINE. NO {x}. IT WAS FREE ANYWAY. (IT WAS NOT.)"];
+const HONK = ["*HONK HONK* — the car behind you","*HOOONK* — a minivan, aggressively","*beep beep* — a tiny scooter, politely furious"];
+const NEXT = ["PLEASE PULL FORWARD. YOUR FOOD WILL BE READY IN 3 TO 40 MINUTES.","CORRECT ORDER DETECTED. THIS HAS NEVER HAPPENED BEFORE.","ENJOY YOUR MEAL. SOME OF IT IS FOOD."];
+
+const $ = id => document.getElementById(id);
+let level=1, score=0, patience=100, want=[], heard=[], running=false, honkT=0, muted=false, ac;
+
+function beep(f=500, t=.08, type="square", vol=.05){
+  if(muted) return;
+  ac ??= new (window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=f; g.gain.value=vol;
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+t);
+}
+function say(text){
+  $("say").textContent=text;
+  const r=$("robot"); r.classList.remove("talk"); void r.offsetWidth; r.classList.add("talk");
+  for(let i=0;i<4;i++) setTimeout(()=>beep(300+Math.random()*500,.06),i*70);
+}
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const fmt = (s,x) => s.replace("{x}",x.toUpperCase());
+
+function newOrder(){
+  const pool = MENU.filter(i=>i.n!=="Ice Cream" && i.n!=="Decorative Salad");
+  want=[]; heard=[];
+  const count = Math.min(2+level, 8);
+  for(let i=0;i<count;i++) want.push(pick(pool).n);
+  if(level>2 && Math.random()<.4) want.push("Decorative Salad");
+  patience=100; render();
+}
+function counts(a){ const c={}; a.forEach(x=>c[x]=(c[x]||0)+1); return c; }
+
+function render(){
+  $("lvl").textContent=level; $("score").textContent=score;
+  const w=counts(want), h=counts(heard);
+  $("want").innerHTML = Object.keys(w).map(k=>{
+    const ok=(h[k]||0)>=w[k];
+    return `<li class="${ok?"done":""}"><span>${w[k]} × ${k}</span>${ok?"✅":""}</li>`;
+  }).join("");
+  $("heard").innerHTML = heard.length ? heard.map((x,i)=>`<li><span>${x}</span><button data-i="${i}">Wrong!</button></li>`).join("")
+    : `<li class="empty">nothing yet… just static</li>`;
+  $("pat").style.width=Math.max(0,patience)+"%";
+  $("robot").classList.toggle("angry", patience<35);
+  $("cars").textContent="🚗".repeat(Math.min(1+Math.floor((100-patience)/15)+Math.floor(level/2),8));
+}
+
+$("menu").innerHTML = MENU.map((m,i)=>`<button data-i="${i}">${m.n}<small>${m.d}</small></button>`).join("");
+$("menu").onclick = e=>{
+  const b=e.target.closest("button"); if(!b||!running) return;
+  const item=MENU[b.dataset.i];
+  if(item.n==="Ice Cream"){ say(pick(ICE)); patience-=3; render(); return; }
+  const mishear = .15 + level*.04, r=Math.random();
+  if(r<.08){ say(pick(STATIC)); }
+  else if(r<.08+mishear){
+    const wrong = Math.random()<.25 ? pick(FAKE) : item.m;
+    heard.push(wrong); say(fmt(pick(HEAR),wrong));
+  } else { heard.push(item.n); say(fmt(pick(HEAR),item.n)); }
+  render();
+};
+$("heard").onclick = e=>{
+  const b=e.target.closest("button"); if(!b||!running) return;
+  const [x]=heard.splice(b.dataset.i,1);
+  patience-=7; say(fmt(pick(UNDO),x)); render();
+};
+$("submit").onclick = ()=>{
+  if(!running) return;
+  const w=counts(want), h=counts(heard);
+  const keys=new Set([...Object.keys(w),...Object.keys(h)]);
+  const right=[...keys].every(k=>(w[k]||0)===(h[k]||0));
+  if(right){
+    running=false;
+    const pts=Math.round(patience)*level; score+=pts;
+    [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.12,"triangle",.08),i*110));
+    say(pick(NEXT));
+    setTimeout(()=>show(`Order #${level} complete!`,`+${pts} points. Your family is only slightly disappointed. Next car: you, again, but hungrier.`,"Next order"),1400);
+    level++;
+  } else {
+    patience-=15; beep(120,.3,"sawtooth",.07);
+    document.querySelector(".grid").classList.add("shake");
+    setTimeout(()=>document.querySelector(".grid").classList.remove("shake"),300);
+    say(pick(["THAT IS NOT WHAT YOUR LIST SAYS. YES, I CAN SEE IT. I SEE EVERYTHING.","ERROR: ORDER DOES NOT MATCH. PLEASE TRY HAVING A BETTER FAMILY.","INCORRECT. I AM NOT MAD. I AM JUST DISAPPOINTED. ALSO MAD."]));
+    render();
+  }
+};
+
+function show(t,p,b){ $("ovT").textContent=t; $("ovP").textContent=p; $("ovB").textContent=b; $("ov").classList.remove("hidden"); }
+$("ovB").onclick = ()=>{
+  $("ov").classList.add("hidden");
+  if(patience<=0){ level=1; score=0; }
+  newOrder(); running=true;
+  say(level===1 ? "WELCOME TO GLOOP'S. WHAT DO YOU WANT. CHOOSE CAREFULLY." : pick(["WELCOME BACK. I REMEMBER YOU. I REMEMBER EVERYONE.","OH. IT'S YOU AGAIN.","HELLO, VALUED CUSTOMER NUMBER " + (1000+Math.floor(Math.random()*9000)) + "."]));
+};
+$("mute").onclick = ()=>{ muted=!muted; $("mute").textContent=muted?"🔇":"🔊"; };
+
+let last=performance.now();
+function tick(now){
+  const dt=(now-last)/1000; last=now;
+  if(running){
+    patience -= dt*(1.2+level*.35);
+    honkT -= dt;
+    if(honkT<=0){
+      honkT = 6+Math.random()*6 - Math.min(level,4);
+      if(Math.random()<.6){ beep(330,.25,"sawtooth",.06); setTimeout(()=>beep(330,.25,"sawtooth",.06),300); patience-=4;
+        const old=$("say").textContent; $("say").textContent=pick(HONK);
+        setTimeout(()=>{ if(running) $("say").textContent=old; },1300); }
+    }
+    if(patience<=0){
+      running=false; patience=0; render();
+      say("PATIENCE DEPLETED. THIS DRIVE-THRU IS NOW CLOSED. FOREVER. GOODBYE.");
+      beep(200,.6,"sawtooth",.08);
+      setTimeout(()=>show("😤 Order-Bot has had enough",`You reached order #${level} with ${score} points. The robot has gone to "think about its life".`,"Try again"),1500);
+    } else render();
+  }
+  requestAnimationFrame(tick);
+}
+render(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
