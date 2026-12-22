@@ -1,16 +1,8 @@
 # H-CK3R
 my first project
 
+## Two-player ping pong
 
-## Timetable app
+Open `index.html` in a browser to play. Black moves with W and E and hits with Q. Red moves with the left and right arrows and hits with the up arrow.
 
-A weekly timetable built with React. Classes are saved in your browser.
-
-Install [Node.js](https://nodejs.org) (LTS), then run:
-
-```
-npm install
-npm run dev
-```
-
-Open the address it prints (usually http://localhost:5173).
+Also here: `drive-thru.html`, a silly drive-through ordering game.
