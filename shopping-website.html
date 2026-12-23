@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pocketful shop</title>
-<meta name="claude:search" content="A sample shopping website for everyday goods: a backpack, headphones, bottle, lamp, mug and umbrella. Each product has a full details page with a gallery, colours, sizes, stock, delivery dates, features, specifications, care, questions and reviews. Shoppers search and sort the shop, save favourites, fill a bag and try a practice checkout. Bold marigold colour with illustrated products. Also called an online store, e-commerce site or product page.">
+<meta name="claude:search" content="A sample shopping website for everyday goods: bags, drinkware, a lamp, headphones, a speaker, sneakers, a watch and more. Each product has a full details page with a gallery, colours, sizes, stock, delivery dates, features, specifications, care, questions and reviews. Shoppers search and sort the shop, save favourites, fill a bag and try a practice checkout. Bold marigold colour with illustrated products. Also called an online store, e-commerce site or product page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -127,7 +127,35 @@ mug:(c,d)=>`<ellipse cx="185" cy="352" rx="120" ry="11" fill="#0003"/>
 <path d="M150 76c-18-22 18-32 0-56M206 76c-18-22 18-32 0-56" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/>`,
 umbrella:(c,d)=>`<ellipse cx="205" cy="384" rx="70" ry="7" fill="#0003"/><path d="M200 36v300c0 48-58 48-58 6" fill="none" stroke="#33283a" stroke-width="12" stroke-linecap="round"/><path d="M200 24v24" stroke="#33283a" stroke-width="9" stroke-linecap="round"/>
 <path d="M24 210C30 96 104 42 200 42s170 54 176 168c-24-28-68-28-88 0-22-28-66-28-88 0-22-28-66-28-88 0-20-28-64-28-88 0z" fill="${c}"/>
-<path d="M200 42c96 0 170 54 176 168-24-28-68-28-88 0C284 130 256 74 200 42z" fill="${d}"/><path d="M200 42c-56 32-84 88-88 168 22-28 66-28 88 0 22-28 66-28 88 0-4-80-32-136-88-168z" fill="#fff" opacity=".22"/>`
+<path d="M200 42c96 0 170 54 176 168-24-28-68-28-88 0C284 130 256 74 200 42z" fill="${d}"/><path d="M200 42c-56 32-84 88-88 168 22-28 66-28 88 0 22-28 66-28 88 0-4-80-32-136-88-168z" fill="#fff" opacity=".22"/>`,
+sneakers:(c,d)=>`<ellipse cx="200" cy="312" rx="178" ry="11" fill="#0003"/>
+<path d="M36 272c-6-50 0-104 8-138 20 14 52 16 84-6 22 42 62 70 118 80 62 10 114 22 122 64z" fill="${c}"/>
+<path d="M36 272c-6-50 0-104 8-138 14 10 32 14 52 10-8 44-4 90 10 128z" fill="${d}"/><path d="M286 216c46 9 76 24 82 56h-98c-4-22 2-44 16-56z" fill="#fff"/>
+<path d="M128 128c22 42 62 70 118 80l-22 26c-56-12-98-42-122-84z" fill="#fff" opacity=".9"/>
+<path d="M126 170l28-20M148 190l24-24M174 206l20-28M202 218l16-28" stroke="#33283a" stroke-width="7" stroke-linecap="round"/>
+<path d="M28 266h346c8 26-2 42-24 42H50c-20 0-28-18-22-42z" fill="#fff"/><path d="M30 284h344" stroke="${c}" stroke-width="6"/>`,
+cap:(c,d)=>`<ellipse cx="200" cy="318" rx="165" ry="10" fill="#0003"/>
+<path d="M62 262c-8-112 52-174 138-174 84 0 140 62 132 174z" fill="${c}"/><path d="M200 88c84 0 140 62 132 174h-72c6-80-14-142-60-174z" fill="${d}" opacity=".7"/>
+<path d="M200 88c-42 38-62 96-62 174M200 88c46 34 66 94 60 174" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 5" opacity=".7"/><ellipse cx="200" cy="88" rx="17" ry="8" fill="${d}"/>
+<path d="M50 256c90-28 208-28 292 0 28 12 40 34 30 50-92-30-230-32-342 0-10-18-2-40 20-50z" fill="${d}"/><path d="M50 256c90-28 208-28 292 0 14 6 24 14 28 24-96-30-222-32-338 0 2-10 8-18 18-24z" fill="${c}"/>
+<rect x="168" y="160" width="60" height="46" rx="8" fill="#fff"/><path d="M181 175h34v5c0 20-34 20-34 0z" fill="${d}"/>`,
+sunglasses:(c,d)=>`<ellipse cx="200" cy="300" rx="160" ry="9" fill="#0003"/>
+<path d="M52 176 92 112h44M348 176 308 112h-44" fill="none" stroke="${d}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M168 200c14-22 50-22 64 0" fill="none" stroke="${d}" stroke-width="15"/>
+<circle cx="112" cy="216" r="68" fill="#33283a" stroke="${c}" stroke-width="17"/><circle cx="288" cy="216" r="68" fill="#33283a" stroke="${c}" stroke-width="17"/>
+<path d="M66 206c4-22 18-36 38-40l-26 72c-8-8-14-20-12-32zM242 206c4-22 18-36 38-40l-26 72c-8-8-14-20-12-32z" fill="#fff" opacity=".35"/><path d="M112 176l-26 72M288 176l-26 72" stroke="#fff" stroke-width="6" opacity=".25"/>`,
+watch:(c,d)=>`<ellipse cx="205" cy="386" rx="70" ry="7" fill="#0003"/>
+<path d="M158 24h84l12 110H146zM146 266h108l-12 112h-84z" fill="${c}"/><path d="M216 24h26l12 110h-34zM220 266h34l-12 112h-26z" fill="${d}"/><path d="M200 306v8M200 328v8M200 350v8" stroke="#33283a" stroke-width="8" stroke-linecap="round"/>
+<rect x="292" y="186" width="22" height="28" rx="6" fill="#9a93a3"/><circle cx="200" cy="200" r="98" fill="#d9dbe2"/><path d="M269 131a98 98 0 0 1-138 138z" fill="#a9a3b3"/><circle cx="200" cy="200" r="80" fill="#fff"/>
+<path d="M200 130v14M200 256v14M130 200h14M256 200h14" stroke="#33283a" stroke-width="8" stroke-linecap="round"/><path d="M200 200 168 172M200 200l44-34" stroke="#33283a" stroke-width="9" stroke-linecap="round"/><path d="M200 214v-68" stroke="#e2354f" stroke-width="4" stroke-linecap="round"/><circle cx="200" cy="200" r="8" fill="#e2354f"/>`,
+speaker:(c,d)=>`<ellipse cx="205" cy="372" rx="118" ry="10" fill="#0003"/><path d="M286 96c56-22 66 60 18 72" fill="none" stroke="#33283a" stroke-width="13" stroke-linecap="round"/>
+<rect x="90" y="50" width="220" height="318" rx="46" fill="${c}"/><path d="M264 50c28 0 46 18 46 46v226c0 28-18 46-46 46h-26c22-100 26-216 4-318z" fill="${d}" opacity=".7"/>
+<circle cx="200" cy="250" r="82" fill="#33283a"/><circle cx="200" cy="250" r="58" fill="#64566d"/><circle cx="200" cy="250" r="25" fill="#33283a"/><path d="M150 226c8-16 20-26 36-30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+<circle cx="200" cy="124" r="33" fill="#33283a"/><circle cx="200" cy="124" r="14" fill="#64566d"/><circle cx="132" cy="92" r="7" fill="#fff"/>`,
+notebook:(c,d)=>`<ellipse cx="208" cy="376" rx="128" ry="9" fill="#0003"/>
+<path d="M104 48h204c12 0 18 8 18 18v292c0 10-6 16-18 16H104z" fill="#fff"/><path d="M312 60v304M318 62v300" stroke="#c9c2b8" stroke-width="2"/>
+<rect x="82" y="36" width="224" height="332" rx="16" fill="${c}"/><path d="M98 36h26v332H98c-10 0-16-6-16-16V52c0-10 6-16 16-16z" fill="${d}"/><path d="M270 36h16v332h-16z" fill="#33283a"/>
+<rect x="150" y="96" width="94" height="66" rx="6" fill="#fff"/><path d="M164 118h66M164 138h42" stroke="${d}" stroke-width="6" stroke-linecap="round"/><path d="M196 368v24l8-9 8 9v-24z" fill="#ffc62e"/>`
 };
 
 const red=['Cherry','#e2354f','#a81538'],blue=['Cobalt','#2f62d9','#1c3f9c'],plum=['Plum','#7b3fa0','#532470'],teal=['Teal','#168a8a','#0b5c60'],white=['Chalk','#f3f0ea','#c9c2b8'];
@@ -174,7 +202,49 @@ const P=[
  feats:[['Flexible ribs','Fibreglass bends where metal would snap.'],['One-touch opening','Press the button and walk out.'],['Quick-dry canopy','Water beads up and shakes off.'],['Hook handle','Hang it anywhere to dry.']],
  specs:[['Canopy','190T pongee, water-repellent'],['Ribs','8, fibreglass'],['Open width','98 cm, or 112 cm full length'],['Weight','360 g compact, 480 g full length'],['Opening','Automatic']],
  box:['Umbrella','Fabric sleeve'],care:'Dry it open before storing. Clean with cold water only.',
- faq:[['Does it close automatically?','No, it opens automatically and closes by hand.'],['What if it turns inside out?','Close it and open it again. The ribs spring back.']]}
+ faq:[['Does it close automatically?','No, it opens automatically and closes by hand.'],['What if it turns inside out?','Close it and open it again. The ribs spring back.']]},
+{id:'sneakers',name:'Canvas sneakers',kind:'Wear',price:45,colors:[red,teal,plum],sizes:['US 6','US 7','US 8','US 9','US 10'],stock:[8,12,10,5,0],add:[0,0,0,0,0],zoom:'100 110 150 130',zname:'Laces',dim:['26 cm','11 cm'],span:[28,374,128,308],dimnote:'Each size up is about 0.8 cm longer.',
+ blurb:'Low canvas sneakers with a cushioned insole and a grippy rubber sole for everyday walking.',
+ long:'Soft from the first day and easy to clean. The rubber toe takes the knocks so the canvas doesn’t.',
+ feats:[['Cushioned insole','Soft foam that lifts out to air or replace.'],['Rubber toe cap','Protects the spot that wears out first.'],['Grippy sole','A shallow wave pattern holds on wet pavements.'],['Breathable canvas','Light cotton keeps feet cooler.']],
+ specs:[['Upper','Cotton canvas'],['Sole','Natural rubber'],['Insole','Removable foam'],['Fit','True to size, whole sizes only'],['Weight','310 g per shoe (US 8)'],['Closure','Laces']],
+ box:['Pair of sneakers','Spare laces'],care:'Take out the laces and insoles, then hand wash in cool water. Air dry away from heat.',
+ faq:[['What if I’m between sizes?','Choose the larger size.'],['Can I run in them?','They’re made for walking. Choose a running shoe for sport.']]},
+{id:'cap',name:'Sunny day cap',kind:'Wear',price:18,colors:[blue,red,teal],sizes:['One size'],stock:[25],add:[0],zoom:'130 80 140 140',zname:'Badge',dim:['28 cm','17 cm'],span:[28,374,80,306],
+ blurb:'A soft cotton cap with a curved brim and an adjustable strap that fits most heads.',
+ long:'Washed cotton means no stiff first week. Fold it into a pocket and it springs back into shape.',
+ feats:[['Curved brim','Shades your eyes without blocking the view.'],['Adjustable strap','A metal clasp slides to fit.'],['Air holes','Six stitched holes let heat out.'],['Soft sweatband','Cotton lining that’s gentle on skin.']],
+ specs:[['Material','100% washed cotton'],['Fits','55 to 61 cm around the head'],['Brim','7 cm, curved'],['Weight','85 g'],['Closure','Strap with metal clasp']],
+ box:['Cap'],care:'Hand wash cool and reshape while damp. Don’t tumble dry.',
+ faq:[['Will it fit a child?','It adjusts down to 55 cm, which suits many older children.'],['Does the colour fade?','Slightly, over many washes and long days in the sun.']]},
+{id:'sunglasses',name:'Round sunglasses',kind:'Wear',price:29,colors:[plum,red,teal],sizes:['One size'],stock:[7],add:[0],zoom:'25 125 175 175',zname:'Lens',dim:['14 cm','5 cm'],span:[36,364,140,292],
+ blurb:'Round sunglasses with dark UV400 lenses and light frames that stay comfortable all day.',
+ long:'A classic round shape with sprung hinges, so they sit snugly without pinching.',
+ feats:[['UV400 lenses','Block UVA and UVB light up to 400 nm.'],['Sprung hinges','Flex outwards and return to shape.'],['Light frame','Only 24 g, so you can forget they’re on.'],['Scratch-resistant','A hard coating helps with everyday knocks.']],
+ specs:[['Lens','Polycarbonate, UV400'],['Tint','Dark grey, category 3'],['Frame','Recycled acetate'],['Lens width','50 mm'],['Weight','24 g']],
+ box:['Sunglasses','Soft pouch','Cleaning cloth'],care:'Rinse with water and dry with the cloth. Don’t leave them in a hot car.',
+ faq:[['Are the lenses polarised?','No. They block UV light but don’t cut glare the way polarised lenses do.'],['Can I look at the sun with them?','No. No ordinary sunglasses make that safe.']]},
+{id:'watch',name:'Simple watch',kind:'Wear',price:59,colors:[teal,red,plum],sizes:['36 mm','40 mm'],stock:[9,5],add:[0,6],zoom:'115 115 205 170',zname:'Dial',dim:['3.6 cm','23 cm'],span:[102,314,24,378],dimnote:'40 mm: 4 × 24.5 cm',
+ blurb:'A clear, easy-to-read watch with a steel case, a soft silicone strap and a red second hand.',
+ long:'No menus and no charging. Just the time, on a battery that lasts about two years.',
+ feats:[['Easy-to-read dial','Bold hands on a plain white face.'],['Steel case','Brushed finish that hides small marks.'],['Quick-change strap','Swap it without tools.'],['Splash resistant','Fine for rain and washing hands.']],
+ specs:[['Case','Stainless steel'],['Glass','Hardened mineral'],['Movement','Quartz'],['Battery','SR626SW, about 2 years'],['Strap','Silicone, 18 or 20 mm'],['Water resistance','3 ATM']],
+ box:['Watch','Spare strap pin','Care card'],care:'Wipe with a soft damp cloth. Take it off before swimming or showering.',
+ faq:[['Can I swim with it?','No. 3 ATM covers splashes, not swimming.'],['Which size should I choose?','36 mm suits smaller wrists, and 40 mm suits wrists over about 17 cm.']]},
+{id:'speaker',name:'Pocket speaker',kind:'Tech',price:39,colors:[red,teal,blue],sizes:['One size'],stock:[13],add:[0],zoom:'105 155 190 190',zname:'Speaker',dim:['9 cm','13 cm'],span:[90,310,50,368],
+ blurb:'A small wireless speaker with a big, warm sound, a carry loop and 12 hours of battery.',
+ long:'Hang it from a bag, stand it on a shelf or take it to the park. Splashes don’t bother it.',
+ feats:[['Fuller sound','A separate small driver keeps voices clear.'],['12-hour battery','Enough for a whole day out.'],['Splashproof','Rated IPX5 against water jets.'],['Pairs up','Link two for left and right sound.']],
+ specs:[['Connection','Bluetooth 5.3'],['Power','10 W'],['Battery','12 hours at half volume'],['Charging','USB-C, 2.5 hours to full'],['Water rating','IPX5'],['Size and weight','9 × 13 × 6 cm, 420 g']],
+ box:['Speaker','USB-C charging cable','Carry loop'],care:'Wipe with a damp cloth. Let the charging port dry before plugging in.',
+ faq:[['Does it float?','No, and it isn’t made to go under water.'],['Can I use it while it charges?','Yes.']]},
+{id:'notebook',name:'Dotted notebook',kind:'Home',price:9,colors:[blue,plum,red],sizes:['A6','A5'],stock:[40,28],add:[0,4],zoom:'130 70 170 120',zname:'Cover',dim:['10.5 cm','14.8 cm'],span:[82,326,36,374],dimnote:'A5: 14.8 × 21 cm',
+ blurb:'A hardback notebook with dotted pages, an elastic band and a ribbon to mark your place.',
+ long:'The dots keep writing straight and drawings free. It opens flat, so both pages are easy to use.',
+ feats:[['Opens flat','A sewn spine stays open by itself.'],['Dotted pages','A 5 mm grid for notes, lists and sketches.'],['Thick paper','Most pens don’t show through.'],['Back pocket','Keeps tickets and loose notes together.']],
+ specs:[['Pages','160, numbered'],['Paper','100 gsm, acid-free'],['Pattern','5 mm dots'],['Cover','Hardback, cloth feel'],['Weight','150 g (A6), 290 g (A5)']],
+ box:['Notebook','Sheet of index stickers'],care:'Keep it dry. Wipe the cover with a barely damp cloth.',
+ faq:[['Does it work with fountain pens?','Yes, with most inks. Very wet nibs may show through a little.'],['Can pages be torn out?','They aren’t perforated, so they tear unevenly.']]}
 ];
 
 /* ---------- Helpers and saved state ---------- */
@@ -189,11 +259,11 @@ const svg=(p,c=0,box='0 0 400 400',extra='')=>`<svg viewBox="${box}" role="img" 
 const cost=(p,z)=>p.price+p.add[z];
 const inBag=(id,z)=>S.bag.reduce((n,b)=>n+(b.id===id&&b.z===z?b.q:0),0);
 const day=n=>{const d=new Date();while(n){d.setDate(d.getDate()+1);if(d.getDay())n--}return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})};
-const card=p=>`<a class="card" href="#${p.id}"><span>${svg(p)}</span><h3>${p.name}</h3><p>${p.colors.length} colours${p.sizes[1]?`, ${p.sizes.length} sizes`:''}</p><strong>${p.sizes[1]?'From ':''}${money(p.price)}</strong></a>`;
+const card=p=>`<a class="card" href="#${p.id}"><span>${svg(p)}</span><h3>${p.name}</h3><p>${p.colors.length} colours${p.sizes[1]?`, ${p.sizes.length} sizes`:''}</p><strong>${Math.max(...p.add)?'From ':''}${money(p.price)}</strong></a>`;
 
 /* ---------- Product details page ---------- */
 let V={};
-const views=p=>[['Front','0 0 400 400',''],[p.zname,p.zoom,''],['Size','-10 -10 480 480',`<g stroke="currentColor" stroke-width="3" fill="none"><path d="M40 420h320M40 410v20M360 410v20M412 30v350M402 30h20M402 380h20"/></g><g fill="currentColor" font-size="22" font-weight="700"><text x="200" y="450" text-anchor="middle">${p.dim[0]}</text><text transform="translate(442 205) rotate(-90)" text-anchor="middle">${p.dim[1]}</text></g>`]];
+const views=p=>{const [l,r,t,b]=p.span||[40,360,30,380];return [['Front','0 0 400 400',''],[p.zname,p.zoom,''],['Size','-10 -10 480 480',`<g stroke="currentColor" stroke-width="3" fill="none"><path d="M${l} 420H${r}M${l} 410v20M${r} 410v20M412 ${t}V${b}M402 ${t}h20M402 ${b}h20"/></g><g fill="currentColor" font-size="22" font-weight="700"><text x="${(l+r)/2}" y="450" text-anchor="middle">${p.dim[0]}</text><text transform="translate(442 ${(t+b)/2}) rotate(-90)" text-anchor="middle">${p.dim[1]}</text></g>`]]};
 function detail(p){
   V={p,c:0,z:0,q:1,v:0};
   $('#main').innerHTML=`<section class="band field top"><p class="crumb"><a href="#shop">Shop</a> / ${p.kind} / ${p.name}</p>
@@ -228,7 +298,7 @@ function revs(){const r=S.reviews[V.p.id]||[];
 /* ---------- Shop and saved pages ---------- */
 function shop(){
   $('#main').innerHTML=`<section class="band field hero"><h1>Good things to carry, use and keep</h1><div class="trio">${['headphones','backpack','umbrella'].map(i=>svg(find(i))).join('')}</div></section>
-  <section class="band"><h2>Shop all</h2><div class="tools"><label>Search<input id="find" type="search" placeholder="Try “steel” or “desk”"></label><label>Type<select id="kind"><option value="">Everything</option><option>Carry</option><option>Home</option><option>Tech</option></select></label><label>Sort<select id="sort"><option value="0">Featured</option><option value="1">Price, low to high</option><option value="-1">Price, high to low</option></select></label></div><div class="cards" id="list" aria-live="polite"></div></section>`;
+  <section class="band"><h2>Shop all</h2><div class="tools"><label>Search<input id="find" type="search" placeholder="Try “steel” or “desk”"></label><label>Type<select id="kind"><option value="">Everything</option><option>Carry</option><option>Home</option><option>Tech</option><option>Wear</option></select></label><label>Sort<select id="sort"><option value="0">Featured</option><option value="1">Price, low to high</option><option value="-1">Price, high to low</option></select></label></div><div class="cards" id="list" aria-live="polite"></div></section>`;
   const go=()=>{const w=$('#find').value.trim().toLowerCase(),k=$('#kind').value,s=+$('#sort').value;
     const l=P.filter(p=>(!k||p.kind===k)&&JSON.stringify([p.name,p.kind,p.blurb,p.specs,p.colors]).toLowerCase().includes(w));if(s)l.sort((a,b)=>s*(a.price-b.price));
     $('#list').innerHTML=l.map(card).join('')||'<p>Nothing matches. Try a shorter word or choose Everything.</p>'};
