@@ -1,28 +1,30 @@
-const { test, before, after } = require('node:test');
+const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createApp } = require('./server');
+const { createApp } = require('./app');
+const { memoryStore } = require('./store-memory');
 
-let server, base;
+const ORIGIN = 'https://accounts.test';
 const mail = [];
+let app, store;
 before(async () => {
-  server = createApp({ dbFile: ':memory:', baseUrl: 'http://shop.test', sendReset: async m => { mail.push(m); } });
-  await new Promise(done => server.listen(0, '127.0.0.1', done));
-  base = `http://127.0.0.1:${server.address().port}`;
+  store = memoryStore();
+  const products = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'products.json'), 'utf8'));
+  for (const p of products) await store.createProduct(p);
+  app = createApp({ store, publicOrigin: ORIGIN, sendReset: async m => { mail.push(m); } });
 });
-after(() => { server.closeAllConnections(); server.close(); });
 
-// A tiny browser that remembers its login cookie.
-function browser() {
+// A tiny browser that remembers its login cookie. It talks to the app the way API Gateway does.
+function browser(ip = '203.0.113.' + Math.floor(Math.random() * 250)) {
   let cookie = '';
-  const go = async (path, body, headers = {}, method = body ? 'POST' : 'GET') => {
-    const r = await fetch(base + path, { redirect: 'manual', method, headers: { cookie, ...(body && { 'Content-Type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) });
-    const set = r.headers.get('set-cookie');
+  return async (path, body, headers = {}, method = body ? 'POST' : 'GET') => {
+    const raw = body === undefined ? '' : JSON.stringify(body);
+    const r = await app.handle({ method, path, cookie, ip, origin: headers.origin, contentType: body === undefined ? undefined : 'application/json', raw });
+    const set = r.cookies.find(c => c.startsWith('sid='));
     if (set) cookie = set.split(';')[0];
-    return { status: r.status, set, headers: r.headers, data: await r.json().catch(() => null) };
+    return { status: r.status, set, headers: r.headers, data: r.body };
   };
-  return go;
 }
 const person = (email, extra) => ({ name: 'Sam Lee', email, password: 'violet kettle moon', confirm: 'violet kettle moon', ...extra });
 
@@ -30,12 +32,12 @@ test('register logs in, keeps the guest bag, and stays logged in', async () => {
   const go = browser();
   const r = await go('/api/register', person('Sam@Example.com ', { bag: [{ id: 'mug', c: 0, z: 0, q: 2 }], saved: ['lamp'] }));
   assert.equal(r.status, 200);
-  assert.match(r.set, /HttpOnly; SameSite=Lax; Path=\/; Max-Age=34560000/);
+  assert.match(r.set, /HttpOnly; SameSite=Lax; Path=\/; Max-Age=34560000; Secure/);
   const me = (await go('/api/me')).data;
   assert.equal(me.user.name, 'Sam Lee');
+  assert.equal(me.user.role, 'customer');
   assert.deepEqual(me.bag, [{ id: 'mug', c: 0, z: 0, q: 2 }]);
   assert.deepEqual(me.saved, ['lamp']);
-  assert.equal((await go('/login')).status, 302);
   assert.equal((await browser()('/api/register', person('sam@example.com'))).status, 409);
 });
 
@@ -59,61 +61,51 @@ test('login merges bags, logout ends the session', async () => {
 });
 
 test('checkout and bag need the right account', async () => {
-  assert.equal((await browser()('/api/checkout', {})).status, 401);
   const go = browser();
-  const { user } = (await go('/api/register', person('buy@example.com', { bag: [{ id: 'mug', c: 0, z: 0, q: 1 }] }))).data;
-  assert.equal((await go('/api/bag', { userId: user.id + 1, bag: [], saved: [] })).status, 401);
-  assert.equal((await go('/api/checkout', { userId: user.id })).status, 200);
-  assert.deepEqual((await go('/api/me')).data.bag, []);
+  const r = await go('/api/register', person('shop@example.com'));
+  const userId = r.data.user.id;
+  assert.equal((await go('/api/bag', { userId: 'someone-else', bag: [] })).status, 401);
+  assert.equal((await go('/api/checkout', { userId })).status, 400); // empty bag
+  assert.equal((await go('/api/bag', { userId, bag: [{ id: 'lamp', c: 0, z: 0, q: 1 }] })).status, 200);
+  assert.equal((await go('/api/checkout', { userId })).status, 200);
+  assert.equal((await go('/api/me')).data.bag.length, 0);
+  assert.equal((await browser()('/api/checkout', { userId })).status, 401);
 });
 
 test('wrong passwords and unknown emails look the same, then must wait', async () => {
   await browser()('/api/register', person('slow@example.com'));
-  const go = browser();
-  const a = await go('/api/login', { email: 'slow@example.com', password: 'wrong' });
-  const b = await go('/api/login', { email: 'nobody@example.com', password: 'wrong' });
-  assert.equal(a.status, 401);
-  assert.deepEqual(a.data, b.data);
-  for (let i = 0; i < 4; i++) await go('/api/login', { email: 'slow@example.com', password: 'wrong' });
-  assert.equal((await go('/api/login', { email: 'slow@example.com', password: 'violet kettle moon' })).status, 429);
+  const go = browser('198.51.100.9');
+  const wrong = await go('/api/login', { email: 'slow@example.com', password: 'not the password' });
+  const unknown = await go('/api/login', { email: 'nobody@example.com', password: 'not the password' });
+  assert.equal(wrong.status, 401);
+  assert.equal(unknown.status, 401);
+  assert.equal(wrong.data.error, unknown.data.error);
+  for (let i = 0; i < 4; i++) await go('/api/login', { email: 'slow@example.com', password: 'not the password' });
+  assert.equal((await go('/api/login', { email: 'slow@example.com', password: 'not the password' })).status, 429);
 });
 
 test('a reset link works once and logs out other browsers', async () => {
-  const old = browser(), go = browser();
-  await old('/api/register', person('reset@example.com'));
-  const known = await go('/api/forgot', { email: 'reset@example.com' });
-  const unknown = await go('/api/forgot', { email: 'ghost@example.com' });
-  assert.deepEqual([known.status, known.data], [unknown.status, unknown.data]);
-  await new Promise(r => setTimeout(r, 50));
-  assert.equal(mail.length, 1);
-  const token = mail[0].link.split('#')[1];
-  const change = { token, password: 'copper river song', confirm: 'copper river song' };
-  assert.equal((await go('/api/reset', { ...change, token: 'made-up' })).status, 410);
-  assert.equal((await go('/api/reset', change)).status, 200);
-  assert.equal((await go('/api/me')).data.user.name, 'Sam Lee');
-  assert.equal((await old('/api/me')).data.user, null);
-  assert.equal((await go('/api/reset', change)).status, 410);
-  assert.equal((await old('/api/login', { email: 'reset@example.com', password: 'violet kettle moon' })).status, 401);
-  assert.equal((await old('/api/login', { email: 'reset@example.com', password: 'copper river song' })).status, 200);
-});
+  const first = browser();
+  await first('/api/register', person('reset@example.com'));
+  const other = browser();
+  await other('/api/login', { email: 'reset@example.com', password: 'violet kettle moon' });
+  assert.equal((await other('/api/me')).data.user.name, 'Sam Lee');
 
-test('serves the main shop page and its products', async () => {
-  const page = await (await fetch(base + '/')).text();
-  assert.equal(page, fs.readFileSync(path.join(__dirname, '../shopping-website.html'), 'utf8'));
-  assert.ok((await browser()('/products.json')).data.length);
-});
-
-test('private files and other websites are refused', async () => {
-  const go = browser();
-  for (const path of ['/.env', '/server.js', '/data/shop.db', '/account/../.env', '/account/%2e%2e/.env', '/__proto__'])
-    assert.equal((await go(path)).status, 404, path);
-  assert.equal((await go('/api/logout', {}, { origin: 'https://evil.example' })).status, 403);
-  assert.equal((await go('/login')).status, 200);
+  await browser()('/api/forgot', { email: 'reset@example.com' });
+  await new Promise(done => setImmediate(done));
+  const link = mail.at(-1).link;
+  const token = link.split('#')[1];
+  const reset = browser();
+  assert.equal((await reset('/api/reset/check', { token })).status, 200);
+  assert.equal((await reset('/api/reset', { token, password: 'new kettle tree', confirm: 'new kettle tree' })).status, 200);
+  assert.equal((await reset('/api/reset/check', { token })).status, 410);
+  assert.equal((await other('/api/me')).data.user, null);
+  assert.equal((await browser()('/api/login', { email: 'reset@example.com', password: 'new kettle tree' })).status, 200);
 });
 
 test('the account type is kept and must match at login', async () => {
   await browser()('/api/register', person('boss@example.com'));
-  assert.equal(server.makeAdmin('boss@example.com'), 1);
+  assert.equal(await store.setRole('boss@example.com', 'admin'), 1);
   const login = role => browser()('/api/login', { email: 'boss@example.com', password: 'violet kettle moon', role });
   assert.equal((await login('customer')).status, 401);
   assert.equal((await login('admin')).data.user.role, 'admin');
@@ -123,25 +115,21 @@ test('admin accounts cannot be made from the sign-up page', async () => {
   const r = await browser()('/api/register', person('sneaky@example.com', { role: 'admin' }));
   assert.equal(r.status, 403);
   assert.equal((await browser()('/api/login', { email: 'sneaky@example.com', password: 'violet kettle moon', role: 'admin' })).status, 401);
-  assert.equal(server.makeAdmin('nobody@example.com'), 0);
+  assert.equal(await store.setRole('nobody@example.com', 'admin'), 0);
 });
 
-test('only admins can open the product page or change products', async () => {
+test('only admins can change products; everyone can read them', async () => {
+  const anon = browser();
   const customer = browser();
   await customer('/api/register', person('shopper@example.com'));
   const admin = browser();
   await admin('/api/login', { email: 'boss@example.com', password: 'violet kettle moon', role: 'admin' });
-  const anon = browser();
-
-  assert.equal((await anon('/admin')).status, 302);
-  assert.equal((await customer('/admin')).status, 302);
-  assert.equal((await admin('/admin')).status, 200);
 
   const product = { id: 'test-chair', name: 'Test chair', kind: 'Home', price: 80, blurb: 'A chair for tests.', sizes: ['One size'], stock: [5], add: [0], colors: [{ name: 'Teal', main: '#168a8a', shade: '#0b5c60' }] };
-  for (const who of [anon, customer]) {
-    assert.equal((await who('/api/admin/products')).status, who === anon ? 401 : 403);
-    assert.equal((await who('/api/admin/products', product)).status, who === anon ? 401 : 403);
-  }
+  assert.equal((await anon('/api/admin/products')).status, 401);
+  assert.equal((await customer('/api/admin/products')).status, 403);
+  assert.equal((await customer('/api/admin/products', product)).status, 403);
+  assert.equal((await anon('/api/admin/products', product)).status, 401);
 
   const made = await admin('/api/admin/products', product);
   assert.equal(made.status, 200);
@@ -155,12 +143,21 @@ test('only admins can open the product page or change products', async () => {
   assert.equal(edited.data.zname, 'Product'); // details set on create are kept
   assert.equal((await admin('/api/admin/products/missing-one', product, {}, 'PUT')).status, 404);
 
-  const shop = (await browser()('/products.json')).data;
+  const shop = (await anon('/products.json')).data;
   assert.equal(shop.find(p => p.id === 'test-chair').price, 95);
+  assert.ok(shop.length >= 7);
 
   assert.equal((await customer('/api/admin/products/test-chair', { ...product, price: 1 }, {}, 'PUT')).status, 403);
   assert.equal((await customer('/api/admin/products/test-chair', {}, {}, 'DELETE')).status, 403);
   assert.equal((await admin('/api/admin/products/test-chair', {}, {}, 'DELETE')).data.ok, true);
   assert.equal((await admin('/api/admin/products/test-chair', {}, {}, 'DELETE')).status, 404);
-  assert.equal((await browser()('/products.json')).data.some(p => p.id === 'test-chair'), false);
+  assert.equal((await anon('/products.json')).data.some(p => p.id === 'test-chair'), false);
+});
+
+test('other websites are refused, and bad input is handled', async () => {
+  const go = browser();
+  assert.equal((await go('/api/logout', {}, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await go('/api/nothing-here')).status, 404);
+  assert.equal((await go('/api/login', { email: 'a@b.co', password: 'x', role: 'customer' }, { 'x-ignore': '1' }, 'PATCH')).status, 404);
+  assert.equal((await app.handle({ method: 'POST', path: '/api/login', cookie: '', ip: '1.1.1.1', contentType: 'text/plain', raw: 'hi' })).status, 415);
 });

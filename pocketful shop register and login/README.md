@@ -1,58 +1,78 @@
-# Pocketful shop
+# Pocketful accounts and product admin
 
-A sample shop with real accounts. No payment is ever taken.
+Customer and admin accounts for the Pocketful shop, plus the product page admins use to change the shop's products.
+It runs on AWS, with no server to look after:
 
-Shoppers log in to save favourites or check out. Accounts are customer or admin; both can do the same things for now.
+- **Pages:** `accounts.haoran.cloud`, static files in S3 behind CloudFront (login, register, forgot, reset, admin).
+- **API:** API Gateway + one Lambda function (`lambda.js` and `app.js`), under `/api/`, on the same address.
+- **Data:** one DynamoDB table (accounts, logins, reset links, products). Logins and reset links expire by themselves.
 
-## Start the shop
+The shop itself stays on `virchace.haoran.cloud`. Its product list is read from `accounts.haoran.cloud/products.json`.
+
+## Try it on your own computer
 
 ```
-npm install     (first time only)
+npm install
 npm start
 ```
 
-Run these inside this folder. They start the main shop page, `../shopping-website.html`, with login and register.
+Open <http://localhost:3000/login>. Accounts are kept in memory here, so they're gone when it stops.
 
-Then open <http://localhost:3000>. Press `Ctrl+C` in the terminal to stop it.
-Accounts and checkout need this server.
+## Run the tests
+
+```
+npm test
+```
+
+The tests use the same code as the live site, with the in-memory store.
 
 ## Customer and admin accounts
 
-- Customers create an account on the register page. Admin accounts are **not** possible from the register page.
-- The login page has a **Customer / Admin** choice. It must match the account, or the login is refused.
-- An admin logs in and goes to `/admin`, the product page: create, search, update and delete products. Anyone else who opens `/admin` is sent to the login page, and the product changes are refused for them by the server.
-- To make an admin, the account must already exist as a customer. On the server, run:
+- Customers register at `/register`. Admin accounts can't be made there.
+- The login page has a **Customer / Admin** choice, and it must match the account.
+- Admins go to `/admin` to create, search, update and delete products.
+- Anyone else who opens `/admin` is sent to `/login`. The server only sends the product list and accepts changes from admin accounts.
+- To make someone an admin, they must register as a customer first. Then run this from your computer, with AWS credentials that can use the table:
 
 ```
-node server.js --make-admin name@example.com
+set TABLE_NAME=<the TableName output from the deploy>
+node make-admin.js name@example.com
 ```
 
-Products are kept in the database. The first start copies in `../products.json`, and the shop reads its products from `/products.json`.
+## Deploy to AWS
 
-## Turn on reset emails
+The stacks are in `infra/`. You need AWS credentials for account 757423417630, and CDK bootstrapped in `ap-southeast-2` and `us-east-1` (once).
 
-"Forgot password?" sends its emails through Gmail. A separate Gmail account just for the shop is best,
-because shoppers see its address.
+```
+npm run deploy
+```
 
-1. Turn on 2-Step Verification for that Google account: <https://myaccount.google.com/security>
-2. Create an app password: <https://myaccount.google.com/apppasswords>
-3. Open the `.env` file in this folder and fill in `GMAIL_USER` (the address) and `GMAIL_APP_PASSWORD` (the 16 letters).
-4. Stop the shop and run `npm start` again.
+This creates the table, the Lambda function, the API, the certificate, the S3 bucket, CloudFront and the `accounts` DNS record. Deploying changes the live `accounts.haoran.cloud` address, so check the diff first with `npx cdk diff --all`.
 
-Never share `.env` or upload it anywhere.
+After the first deploy, load the starting products:
 
-While `BASE_URL` is `http://localhost:3000`, reset links only open on this computer.
+```
+set TABLE_NAME=<the TableName output>
+node make-admin.js --seed
+```
+
+## Reset emails
+
+Reset emails aren't switched on in AWS yet. Until they are, "Forgot password?" says emails aren't set up. Sending them needs a Gmail app password, which should go in AWS Systems Manager Parameter Store, not in this folder.
 
 ## What is where
 
 | File | What it does |
 | --- | --- |
-| `../shopping-website.html` | The shop, bag and checkout |
-| `../products.json` | The products it sells |
-| `index.html` | An older copy of the shop, used only if this folder is moved out of the project |
-| `account/` | Login, register, forgot and reset pages |
-| `server.js` | Accounts, logins, saved bags and favourites |
-| `passwords.js` | Password hashing and rules |
+| `app.js` | The accounts and product rules: login, register, reset, bag, admin product changes |
+| `store-dynamo.js` | Keeps the data in DynamoDB |
+| `store-memory.js` | Keeps the data in memory, for tests and `npm start` |
+| `lambda.js` | The AWS Lambda entry point |
+| `server.js` | The local test server (`npm start`) |
+| `make-admin.js` | Makes an admin, or loads the starting products |
+| `passwords.js` | Password hashing and the password rules |
 | `mailer.js` | The reset email |
-| `data/shop.db` | Everyone's accounts, created on first start. Keep it private |
-| `server.test.js` | Checks that it all works: `npm test` |
+| `account/` | The login, register, forgot and reset pages |
+| `../admin.html` | The product admin page |
+| `infra/` | The AWS setup (CDK) |
+| `server.test.js` | The tests |

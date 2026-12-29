@@ -279,7 +279,7 @@ function route(){let h=location.hash.slice(1);const open=h==='bag';if(open){h='s
 addEventListener('focus',async()=>{if(!P.length)return;await sending;if(await load()&&!$('#bag').open){if($('#buy'))buy();else if(location.hash==='#saved')saved()}else if($('#bag').open&&!$('#bagbody [data-order]:disabled')&&S.bag.length)bag()});
 addEventListener('hashchange',()=>{if(P.length)route();$('#main').focus({preventScroll:true})});
 header();
-fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d.map(p=>({...p,colors:p.colors.map(c=>[c.name,c.main,c.shade])}));tidy();return load()}).then(()=>{saveWanted();keep();route()}).catch(()=>{$('#main').innerHTML='<p class="band field">Sorry, the products could not be loaded.</p>'});
+fetch(location.hostname.endsWith('haoran.cloud') ? 'https://accounts.haoran.cloud/products.json' : 'products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d.map(p=>({...p,colors:p.colors.map(c=>[c.name,c.main,c.shade])}));tidy();return load()}).then(()=>{saveWanted();keep();route()}).catch(()=>{$('#main').innerHTML='<p class="band field">Sorry, the products could not be loaded.</p>'});
 }
 </script>
 </body>

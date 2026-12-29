@@ -1,0 +1,4 @@
+{
+  "app": "node infra/bin.js",
+  "context": { "@aws-cdk/aws-lambda:recognizeLayerVersion": true }
+}
