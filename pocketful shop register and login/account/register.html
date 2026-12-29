@@ -16,6 +16,7 @@
 <p class="intro" id="intro">It takes less than a minute.</p>
 <p class="alert" role="alert" hidden></p>
 <form data-action="register" novalidate>
+<fieldset class="roles"><legend>I am a</legend><label><input type="radio" name="role" value="customer" checked> Customer</label><label><input type="radio" name="role" value="admin"> Admin</label></fieldset>
 <div class="box"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="60" aria-describedby="name-error"><p class="error" id="name-error"></p></div>
 <div class="box"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="email-error"><p class="error" id="email-error"></p></div>
 <div class="box"><label for="password">Password</label><div class="pw"><input id="password" name="password" type="password" autocomplete="new-password" maxlength="128" aria-describedby="password-hint password-error"><button type="button" class="show" aria-label="Show passwords">Show</button></div><p class="hint" id="password-hint">At least 8 characters. A few random words work well.</p><p class="error" id="password-error"></p></div>

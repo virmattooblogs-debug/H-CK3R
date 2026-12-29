@@ -110,3 +110,10 @@ test('private files and other websites are refused', async () => {
   assert.equal((await go('/api/logout', {}, { origin: 'https://evil.example' })).status, 403);
   assert.equal((await go('/login')).status, 200);
 });
+
+test('the account type is kept and must match at login', async () => {
+  await browser()('/api/register', person('boss@example.com', { role: 'admin' }));
+  const login = role => browser()('/api/login', { email: 'boss@example.com', password: 'violet kettle moon', role });
+  assert.equal((await login('customer')).status, 401);
+  assert.equal((await login('admin')).status, 200);
+});

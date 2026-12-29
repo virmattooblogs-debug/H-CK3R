@@ -45,6 +45,8 @@ function cleanBag(...bags) {
 const cleanSaved = (...lists) => [...new Set(lists.flatMap(l => Array.isArray(l) ? l : []).filter(isId))].slice(0, 200);
 const text = value => typeof value === 'string' ? value : '';
 const cleanEmail = value => text(value).trim().toLowerCase();
+// Admin and customer accounts can do the same things for now. Restrict who can register as admin before that changes.
+const cleanRole = value => value === 'admin' ? 'admin' : 'customer';
 const isEmail = email => email.length <= 254 && /^[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+\.[^\s@<>(),;:"\\[\]]{2,}$/.test(email);
 
 function createApp({ dbFile, baseUrl, sendReset }) {
@@ -52,9 +54,12 @@ function createApp({ dbFile, baseUrl, sendReset }) {
   const db = new DatabaseSync(dbFile);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-      password TEXT NOT NULL, bag TEXT NOT NULL DEFAULT '[]', saved TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL);
+      password TEXT NOT NULL, bag TEXT NOT NULL DEFAULT '[]', saved TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'customer');
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, seen INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS resets(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);`);
+  // Databases made before account types existed get the column added.
+  if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'role'))
+    db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'");
   const run = (sql, ...values) => db.prepare(sql).run(...values);
   const one = (sql, ...values) => db.prepare(sql).get(...values);
 
@@ -136,7 +141,7 @@ function createApp({ dbFile, baseUrl, sendReset }) {
       if (one('SELECT id FROM users WHERE email=?', email)) throw taken();
       const hash = await hashPassword(password);
       if (one('SELECT id FROM users WHERE email=?', email)) throw taken();
-      const { lastInsertRowid } = run('INSERT INTO users(name,email,password,created) VALUES(?,?,?,?)', name, email, hash, Date.now());
+      const { lastInsertRowid } = run('INSERT INTO users(name,email,password,created,role) VALUES(?,?,?,?,?)', name, email, hash, Date.now(), cleanRole(body.role));
       return start(req, res, Number(lastInsertRowid), body);
     },
 
@@ -152,7 +157,7 @@ function createApp({ dbFile, baseUrl, sendReset }) {
       const ok = password.length <= 128 && await checkPassword(password, user?.password || await dummyHash);
       // Look again: the password may have been reset while we were checking.
       const now = user && one('SELECT password FROM users WHERE id=?', user.id);
-      if (!ok || !now || now.password !== user.password) throw new Problem(401, 'That email and password don’t match. Please try again.');
+      if (!ok || !now || now.password !== user.password || user.role !== cleanRole(body.role)) throw new Problem(401, 'That email, password and account type don’t match. Please try again.');
       attempts.delete(`login ${email}`);
       return start(req, res, user.id, body);
     },

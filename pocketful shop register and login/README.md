@@ -2,6 +2,8 @@
 
 A sample shop with real accounts. No payment is ever taken.
 
+Shoppers log in to save favourites or check out. Accounts are customer or admin; both can do the same things for now.
+
 ## Start the shop
 
 ```

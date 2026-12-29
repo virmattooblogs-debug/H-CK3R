@@ -190,6 +190,12 @@ async function order(total,button){
   else{if(r?.status===401)await load();bag(0,r?.status===401?'Please log in again to check out.':'We couldn’t place your order. Check that the shop is running and try again.')}
   again($('#bagbody'),'[data-close]')}
 
+/* Saving needs an account: remember the item, then save it on the way back from logging in */
+const WANT='pocketful-save';
+function loginToSave(id){try{sessionStorage.setItem(WANT,id)}catch{}location.href='/login?next='+encodeURIComponent(id)}
+function saveWanted(){let id;try{id=sessionStorage.getItem(WANT);sessionStorage.removeItem(WANT)}catch{}
+  if(me&&id&&location.hash==='#'+id&&find(id)&&!S.saved.includes(id))S.saved.push(id)}
+
 /* ---------- Product details page ---------- */
 let V={};
 const views=p=>[['Front','0 0 400 400',''],[p.zname,p.zoom,''],['Size','-10 -10 480 480',`<g stroke="currentColor" stroke-width="3" fill="none"><path d="M40 420h320M40 410v20M360 410v20M412 30v350M402 30h20M402 380h20"/></g><g fill="currentColor" font-size="22" font-weight="700"><text x="200" y="450" text-anchor="middle">${p.dim[0]}</text><text transform="translate(442 205) rotate(-90)" text-anchor="middle">${p.dim[1]}</text></g>`]];
@@ -259,7 +265,7 @@ document.addEventListener('click',e=>{
   else if(d.z){V.z=+d.z;V.q=1;buy();again($('#buy'),`[data-z="${d.z}"]`)}
   else if(d.q){V.q+=+d.q;buy();again($('#buy'),`[data-q="${d.q}"]`)}
   else if(b.id==='add'){const {p,c,z,q}=V,x=S.bag.find(i=>i.id===p.id&&i.c===c&&i.z===z);x?x.q+=q:S.bag.push({id:p.id,c,z,q});V.q=1;keep();buy(`Added ${q} to your bag`);again($('#buy'),'#add')}
-  else if(b.id==='save'){const i=S.saved.indexOf(V.p.id);i<0?S.saved.push(V.p.id):S.saved.splice(i,1);keep();buy();again($('#buy'),'#save')}
+  else if(b.id==='save'){if(!me)return me===null?loginToSave(V.p.id):alert(NOSERVER);const i=S.saved.indexOf(V.p.id);i<0?S.saved.push(V.p.id):S.saved.splice(i,1);keep();buy();again($('#buy'),'#save')}
   else if(d.unrev){S.reviews[V.p.id].splice(+d.unrev,1);keep();revs()}
   else if(d.order)order(+d.order,b);
   else if(d.bq||d.del){
@@ -273,7 +279,7 @@ function route(){let h=location.hash.slice(1);const open=h==='bag';if(open){h='s
 addEventListener('focus',async()=>{if(!P.length)return;await sending;if(await load()&&!$('#bag').open){if($('#buy'))buy();else if(location.hash==='#saved')saved()}else if($('#bag').open&&!$('#bagbody [data-order]:disabled')&&S.bag.length)bag()});
 addEventListener('hashchange',()=>{if(P.length)route();$('#main').focus({preventScroll:true})});
 header();
-fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d.map(p=>({...p,colors:p.colors.map(c=>[c.name,c.main,c.shade])}));tidy();return load()}).then(()=>{keep();route()}).catch(()=>{$('#main').innerHTML='<p class="band field">Sorry, the products could not be loaded.</p>'});
+fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d.map(p=>({...p,colors:p.colors.map(c=>[c.name,c.main,c.shade])}));tidy();return load()}).then(()=>{saveWanted();keep();route()}).catch(()=>{$('#main').innerHTML='<p class="band field">Sorry, the products could not be loaded.</p>'});
 }
 </script>
 </body>

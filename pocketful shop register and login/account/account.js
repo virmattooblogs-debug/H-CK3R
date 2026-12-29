@@ -25,8 +25,9 @@ async function send(name, data) {
 
 /* ---------- Messages ---------- */
 function fieldError(name, message = '') {
-  const input = form.elements[name];
-  $(`#${name}-error`).textContent = message;
+  const input = form.elements[name], line = $(`#${name}-error`);
+  if (!line) return;
+  line.textContent = message;
   message ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid');
 }
 function say(message = '') { alertBox.textContent = message; alertBox.hidden = !message; }

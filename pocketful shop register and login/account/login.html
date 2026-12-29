@@ -16,6 +16,7 @@
 <p class="intro" id="intro">Good to see you again.</p>
 <p class="alert" role="alert" hidden></p>
 <form data-action="login" novalidate>
+<fieldset class="roles"><legend>I am a</legend><label><input type="radio" name="role" value="customer" checked> Customer</label><label><input type="radio" name="role" value="admin"> Admin</label></fieldset>
 <div class="box"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="email-error"><p class="error" id="email-error"></p></div>
 <div class="box"><div class="split"><label for="password">Password</label><a href="/forgot">Forgot password?</a></div><div class="pw"><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-error"><button type="button" class="show" aria-label="Show password">Show</button></div><p class="error" id="password-error"></p></div>
 <button class="go">Log in</button>
