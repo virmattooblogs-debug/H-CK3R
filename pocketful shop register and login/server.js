@@ -15,9 +15,10 @@ const newToken = () => randomBytes(32).toString('base64url');
 // Inside the H-CK3R project this runs the main shop page. On its own, it runs the copy in this folder.
 const MAIN_SHOP = '../shopping-website.html';
 const SHOP = fs.existsSync(path.join(__dirname, MAIN_SHOP)) ? MAIN_SHOP : 'index.html';
+const ADMIN = SHOP === MAIN_SHOP ? '../admin.html' : null; // the product admin page, for admin accounts only
 const PAGES = {
   '/': SHOP, '/index.html': SHOP,
-  ...(SHOP === MAIN_SHOP && { '/shopping-website.html': SHOP, '/products.json': '../products.json' }),
+  ...(SHOP === MAIN_SHOP && { '/shopping-website.html': SHOP }),
   '/login': 'account/login.html', '/register': 'account/register.html',
   '/forgot': 'account/forgot.html', '/reset': 'account/reset.html',
   '/account/account.css': 'account/account.css', '/account/account.js': 'account/account.js',
@@ -45,14 +46,38 @@ function cleanBag(...bags) {
 const cleanSaved = (...lists) => [...new Set(lists.flatMap(l => Array.isArray(l) ? l : []).filter(isId))].slice(0, 200);
 const text = value => typeof value === 'string' ? value : '';
 const cleanEmail = value => text(value).trim().toLowerCase();
-// Admin and customer accounts can do the same things for now. Restrict who can register as admin before that changes.
+// Only 'admin' and 'customer' exist. Admin accounts are never made from the sign-up page (see makeAdmin).
 const cleanRole = value => value === 'admin' ? 'admin' : 'customer';
 const isEmail = email => email.length <= 254 && /^[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+\.[^\s@<>(),;:"\\[\]]{2,}$/.test(email);
+const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+const whole = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 
-function createApp({ dbFile, baseUrl, sendReset }) {
+// Checks a product from the admin page. Returns the clean fields, or throws with a message for each bad box.
+function cleanProduct(body) {
+  const fields = {};
+  const name = text(body.name).trim(), kind = text(body.kind).trim(), blurb = text(body.blurb).trim();
+  const sizes = Array.isArray(body.sizes) ? body.sizes.map(s => text(s).trim()) : [];
+  const stock = Array.isArray(body.stock) ? body.stock : [], add = Array.isArray(body.add) ? body.add : [];
+  const colors = Array.isArray(body.colors) ? body.colors : [];
+  if (!name || name.length > 80) fields.name = 'Enter a name of up to 80 characters.';
+  if (kind.length > 40) fields.kind = 'Use 40 characters or fewer.';
+  if (!whole(body.price, 100000)) fields.price = 'Enter a whole-dollar price from 0 to 100000.';
+  if (blurb.length > 500) fields.blurb = 'Use 500 characters or fewer.';
+  if (!sizes.length || sizes.length > 10 || sizes.some(s => !s || s.length > 40)) fields.sizes = 'Enter 1 to 10 sizes, each up to 40 characters.';
+  else if (stock.length !== sizes.length || !stock.every(n => whole(n, 100000))) fields.stock = 'Enter one stock number per size, from 0 to 100000.';
+  else if (add.length !== sizes.length || !add.every(n => whole(n, 100000))) fields.add = 'Enter one extra price per size, from 0 to 100000.';
+  const clean = colors.map(c => ({ name: text(c?.name).trim(), main: c?.main, shade: c?.shade }));
+  if (!clean.length || clean.length > 10 || clean.some(c => !c.name || c.name.length > 40 || !isHex(c.main) || !isHex(c.shade)))
+    fields.colors = 'Enter 1 to 10 colours, each with a name and two hex codes like #e2354f.';
+  if (Object.keys(fields).length) throw new Problem(400, 'Please check the highlighted boxes.', fields);
+  return { name, kind, price: body.price, blurb, sizes, stock, add, colors: clean };
+}
+
+function createApp({ dbFile, baseUrl, sendReset, productsFile = path.join(__dirname, '..', 'products.json') }) {
   /* ---------- Database ---------- */
   const db = new DatabaseSync(dbFile);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY, pos INTEGER NOT NULL, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
       password TEXT NOT NULL, bag TEXT NOT NULL DEFAULT '[]', saved TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'customer');
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, seen INTEGER NOT NULL);
@@ -62,6 +87,14 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'");
   const run = (sql, ...values) => db.prepare(sql).run(...values);
   const one = (sql, ...values) => db.prepare(sql).get(...values);
+
+  /* ---------- Products (the shop's list, edited by admins) ---------- */
+  // The first start copies products.json in, so the shop keeps its current products.
+  if (!one('SELECT id FROM products LIMIT 1') && fs.existsSync(productsFile)) {
+    JSON.parse(fs.readFileSync(productsFile, 'utf8')).forEach((p, pos) => run('INSERT INTO products VALUES(?,?,?)', p.id, pos, JSON.stringify(p)));
+  }
+  const listProducts = () => db.prepare('SELECT data FROM products ORDER BY pos').all().map(r => JSON.parse(r.data));
+  const DEFAULT_DETAILS = { long: '', feats: [], specs: [], box: [], care: '', faq: [], zoom: '0 0 400 400', zname: '', dim: ['', ''], dimnote: '' };
 
   /* ---------- Limits on repeated attempts ---------- */
   const attempts = new Map();
@@ -97,7 +130,14 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     if (!user || user.id !== body.userId) throw new Problem(401, 'Please log in to continue.');
     return user;
   }
-  const account = u => ({ user: { id: u.id, name: u.name }, bag: JSON.parse(u.bag), saved: JSON.parse(u.saved) });
+  const account = u => ({ user: { id: u.id, name: u.name, role: u.role }, bag: JSON.parse(u.bag), saved: JSON.parse(u.saved) });
+  const isAdmin = req => currentUser(req)?.role === 'admin';
+  function needAdmin(req) {
+    const user = currentUser(req);
+    if (!user) throw new Problem(401, 'Please log in to continue.');
+    if (user.role !== 'admin') throw new Problem(403, 'Only admin accounts can do that.');
+    return user;
+  }
 
   // Logs someone in, and adds whatever they picked up as a guest to their account.
   function start(req, res, userId, guest) {
@@ -108,7 +148,7 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     const token = newToken();
     run('INSERT INTO sessions VALUES(?,?,?)', sha(token), userId, Date.now());
     setCookie(res, token);
-    return { user: { id: user.id, name: user.name }, bag, saved };
+    return { user: { id: user.id, name: user.name, role: user.role }, bag, saved };
   }
 
   const dummyHash = hashPassword(newToken()); // makes unknown emails take as long as known ones
@@ -136,6 +176,8 @@ function createApp({ dbFile, baseUrl, sendReset }) {
       if (weak) fields.password = weak;
       else if (password !== body.confirm) fields.confirm = 'The passwords don’t match.';
       if (Object.keys(fields).length) throw new Problem(400, 'Please check the highlighted boxes.', fields);
+      // Admin accounts are only made by the shop owner on the server (node server.js --make-admin <email>).
+      if (body.role === 'admin') throw new Problem(403, 'Admin accounts can’t be made here. Create a customer account, or ask the shop owner.');
       limit(`register ${req.socket.remoteAddress}`, 20, HOUR);
       const taken = () => new Problem(409, 'Please check the highlighted boxes.', { email: 'This email already has an account. Try logging in instead.' });
       if (one('SELECT id FROM users WHERE email=?', email)) throw taken();
@@ -222,6 +264,38 @@ function createApp({ dbFile, baseUrl, sendReset }) {
       if (user.bag === '[]') throw new Problem(400, 'Your bag is empty.');
       run("UPDATE users SET bag='[]' WHERE id=?", user.id);
       return { ok: true };
+    },
+
+    /* Products: anyone can read them (/products.json); only admin accounts can change them. */
+    'GET /api/admin/products': (req) => {
+      needAdmin(req);
+      return listProducts();
+    },
+
+    'POST /api/admin/products': (req, res, body) => {
+      needAdmin(req);
+      const id = text(body.id).trim();
+      if (!isId(id)) throw new Problem(400, 'Please check the highlighted boxes.', { id: 'Use lowercase letters, numbers and dashes only.' });
+      const data = cleanProduct(body); // checks the rest before anything is saved
+      if (one('SELECT id FROM products WHERE id=?', id)) throw new Problem(400, 'Please check the highlighted boxes.', { id: 'That ID is already used.' });
+      const product = { id, ...DEFAULT_DETAILS, zname: 'Product', ...data };
+      run('INSERT INTO products VALUES(?,?,?)', id, (one('SELECT MAX(pos) AS m FROM products').m ?? -1) + 1, JSON.stringify(product));
+      return product;
+    },
+
+    'PUT /api/admin/products/:id': (req, res, body) => {
+      needAdmin(req);
+      const row = one('SELECT data FROM products WHERE id=?', req.params.id);
+      if (!row) throw new Problem(404, 'That product no longer exists.');
+      const product = { ...JSON.parse(row.data), ...cleanProduct(body), id: req.params.id }; // keeps the rich details
+      run('UPDATE products SET data=? WHERE id=?', JSON.stringify(product), req.params.id);
+      return product;
+    },
+
+    'DELETE /api/admin/products/:id': (req) => {
+      needAdmin(req);
+      if (!run('DELETE FROM products WHERE id=?', req.params.id).changes) throw new Problem(404, 'That product no longer exists.');
+      return { ok: true };
     }
   };
 
@@ -245,10 +319,11 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     res.end(JSON.stringify(data));
   }
   function sendPage(req, res, url) {
-    const file = Object.hasOwn(PAGES, url) && PAGES[url];
+    if (url === '/admin' && ADMIN && !isAdmin(req)) { res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' }); return res.end(); }
+    const file = url === '/admin' ? ADMIN : Object.hasOwn(PAGES, url) && PAGES[url];
     if (!file) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Page not found'); }
     if ((url === '/login' || url === '/register') && currentUser(req)) { res.writeHead(302, { Location: '/#shop', 'Cache-Control': 'no-store' }); return res.end(); }
-    const inline = file === SHOP ? " 'unsafe-inline'" : ''; // the shop page keeps its script and styles inside it
+    const inline = file === SHOP || file === ADMIN ? " 'unsafe-inline'" : ''; // these pages keep their script and styles inside them
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file)],
       'Cache-Control': file.endsWith('.html') ? 'no-store' : 'no-cache',
@@ -262,11 +337,14 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     res.setHeader('Referrer-Policy', 'same-origin');
     try {
       const url = req.url.split('?')[0];
+      if (url === '/products.json' && req.method === 'GET') return sendJson(res, 200, listProducts());
       if (!url.startsWith('/api/')) {
         if (req.method !== 'GET' && req.method !== 'HEAD') throw new Problem(405, 'Not allowed.');
         return sendPage(req, res, url);
       }
-      const route = `${req.method} ${url}`;
+      let route = `${req.method} ${url}`;
+      const product = /^\/api\/admin\/products\/([a-z0-9-]{1,60})$/.exec(url);
+      if (product) { req.params = { id: product[1] }; route = `${req.method} /api/admin/products/:id`; }
       if (!Object.hasOwn(api, route)) throw new Problem(404, 'Not found.');
       if (req.method === 'GET') return sendJson(res, 200, await api[route](req, res));
       const origin = req.headers.origin; // other websites may not act for a shopper
@@ -281,6 +359,8 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     }
   });
   server.on('close', () => { clearInterval(sweep); db.close(); });
+  // Makes an existing customer an admin. Returns how many accounts changed (0 or 1).
+  server.makeAdmin = email => run("UPDATE users SET role='admin' WHERE email=?", cleanEmail(email)).changes;
   return server;
 }
 
@@ -292,6 +372,12 @@ if (require.main === module) {
   const sendReset = require('./mailer').createMailer({ user: process.env.GMAIL_USER, password: process.env.GMAIL_APP_PASSWORD });
   fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
   const server = createApp({ dbFile: path.join(__dirname, 'data', 'shop.db'), baseUrl, sendReset });
+  if (process.argv[2] === '--make-admin') {
+    // Run from the server's own computer: node server.js --make-admin name@example.com
+    const changed = server.makeAdmin(process.argv[3] || '');
+    console.log(changed ? 'That account is now an admin. Log in as Admin to use the product page.' : 'No account has that email. Ask them to create a customer account first.');
+    process.exit(changed ? 0 : 1);
+  }
   server.on('error', error => {
     console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Is the shop already running?` : error.message);
     process.exit(1);

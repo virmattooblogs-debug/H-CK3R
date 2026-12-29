@@ -67,7 +67,8 @@ function guestItems() {
 }
 function finish({ user, bag, saved }) {
   try { localStorage.setItem(SHOP_DATA, JSON.stringify({ ...readShop(), bag, saved, owner: user.id })); } catch {}
-  location.replace(`/#${next}`);
+  // Admins go straight to the product page, unless they came from a particular shop page.
+  location.replace(user.role === 'admin' && next === 'shop' ? '/admin' : `/#${next}`);
 }
 
 /* ---------- Sending the form ---------- */

@@ -11,7 +11,7 @@ header a{color:#ffd166}
 main{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:20px;padding:20px;max-width:1200px;margin:auto}
 section{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 3px #0002}
 h2{margin:0 0 12px;font-size:18px}
-input,textarea,select{width:100%;box-sizing:border-box;padding:8px;margin:2px 0 10px;border:1px solid #bbb;border-radius:6px;font:inherit}
+input,textarea{width:100%;box-sizing:border-box;padding:8px;margin:2px 0 10px;border:1px solid #bbb;border-radius:6px;font:inherit}
 textarea{min-height:60px}
 label{font-size:13px;color:#555;display:block}
 button{padding:8px 14px;border:0;border-radius:6px;background:#222;color:#fff;cursor:pointer;font:inherit;margin-right:6px}
@@ -25,57 +25,69 @@ li span.meta{font-size:13px;color:#666}
 .row{display:flex;gap:10px}.row>*{flex:1}
 #msg{min-height:20px;font-size:14px;margin:8px 0;color:#0a6b2e}
 #msg.err{color:#b3261e}
+[aria-invalid="true"]{border-color:#b3261e}
 </style>
 </head>
 <body>
 <header>
   <strong>Pocketful product admin</strong>
-  <a href="index.html">View shop</a>
+  <a href="/#shop">View shop</a>
   <span style="flex:1"></span>
-  <button id="download" class="secondary">Download products.json</button>
-  <button id="reset" class="secondary">Discard changes</button>
+  <button id="reload" class="secondary">Reload</button>
+  <button id="logout" class="secondary">Log out</button>
 </header>
 <main>
   <section>
-    <h2>Products (query)</h2>
+    <h2>Products</h2>
     <input id="search" placeholder="Search name, kind or id">
-    <button id="new">+ New product (create)</button>
+    <button id="new">+ New product</button>
     <ul id="list"></ul>
   </section>
   <section>
     <h2 id="form-title">Select a product</h2>
-    <form id="form">
+    <form id="form" novalidate>
       <div class="row">
-        <div><label>ID (lowercase, no spaces)<input id="f-id" required pattern="[a-z0-9-]+"></label></div>
-        <div><label>Name<input id="f-name" required></label></div>
+        <div><label>ID (lowercase, no spaces)<input id="f-id" pattern="[a-z0-9-]+" maxlength="60"></label></div>
+        <div><label>Name<input id="f-name" maxlength="80"></label></div>
       </div>
       <div class="row">
-        <div><label>Kind<input id="f-kind" placeholder="Carry, Tech, Home..."></label></div>
-        <div><label>Price (USD)<input id="f-price" type="number" min="0" step="1" required></label></div>
+        <div><label>Kind<input id="f-kind" maxlength="40" placeholder="Carry, Tech, Home..."></label></div>
+        <div><label>Price (USD, whole dollars)<input id="f-price" type="number" min="0" step="1"></label></div>
       </div>
-      <label>Description<textarea id="f-blurb"></textarea></label>
+      <label>Description<textarea id="f-blurb" maxlength="500"></textarea></label>
       <div class="row">
         <div><label>Sizes (comma separated)<input id="f-sizes" placeholder="One size"></label></div>
         <div><label>Stock per size (comma separated)<input id="f-stock" placeholder="10"></label></div>
         <div><label>Extra price per size (comma separated)<input id="f-add" placeholder="0"></label></div>
       </div>
       <label>Colours (one per line: name, main hex, shade hex)<textarea id="f-colors" placeholder="Cherry, #e2354f, #a81538"></textarea></label>
-      <p id="msg"></p>
-      <button type="submit">Save (update / create)</button>
+      <p id="msg" role="status"></p>
+      <button type="submit" id="save">Save</button>
       <button type="button" id="delete" class="danger">Delete</button>
     </form>
   </section>
 </main>
 <script>
-const KEY = 'pocketful-admin-draft';
-const DEFAULT_COLOURS = [['Cherry','#e2354f','#a81538'],['Cobalt','#2f62d9','#1c3f9c'],['Chalk','#f3f0ea','#c9c2b8']];
+const DEFAULT_COLOURS = [['Cherry', '#e2354f', '#a81538'], ['Cobalt', '#2f62d9', '#1c3f9c'], ['Chalk', '#f3f0ea', '#c9c2b8']];
+const FIELDS = { id: 'f-id', name: 'f-name', kind: 'f-kind', price: 'f-price', blurb: 'f-blurb', sizes: 'f-sizes', stock: 'f-stock', add: 'f-add', colors: 'f-colors' };
 let products = [];
 let selected = null; // index into products, or 'new'
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';');
 const say = (t, err) => { $('#msg').textContent = t; $('#msg').className = err ? 'err' : ''; };
 const splitList = s => s.split(',').map(x => x.trim()).filter(Boolean);
-const save = () => localStorage.setItem(KEY, JSON.stringify(products));
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw { message: data.error || 'Something went wrong. Please try again.', fields: data.fields };
+  return data;
+}
+
+async function loadProducts() {
+  products = await (await fetch('/products.json', { cache: 'no-store' })).json();
+  renderList();
+}
 
 function renderList() {
   const q = $('#search').value.trim().toLowerCase();
@@ -100,10 +112,19 @@ function fill(p) {
     .map(c => `${c.name}, ${c.main}, ${c.shade}`).join('\n');
   $('#delete').disabled = !p;
   $('#form-title').textContent = p ? `Edit: ${p.name}` : 'New product';
+  for (const id of Object.values(FIELDS)) $('#' + id).removeAttribute('aria-invalid');
   say('');
 }
 
-function select(i) { selected = i; fill(i === 'new' ? null : products[i]); renderList(); }
+function select(i) { selected = i; fill(i === 'new' || i === null ? null : products[i]); renderList(); }
+
+function showErrors(fields = {}) {
+  for (const [key, id] of Object.entries(FIELDS)) {
+    if (fields[key]) $('#' + id).setAttribute('aria-invalid', 'true');
+  }
+  const first = Object.keys(fields)[0];
+  if (first) $('#' + FIELDS[first]).focus();
+}
 
 $('#list').addEventListener('click', e => {
   const li = e.target.closest('li[data-i]');
@@ -112,75 +133,66 @@ $('#list').addEventListener('click', e => {
 $('#search').addEventListener('input', renderList);
 $('#new').addEventListener('click', () => select('new'));
 
-$('#form').addEventListener('submit', e => {
+$('#form').addEventListener('submit', async e => {
   e.preventDefault();
-  const sizes = splitList($('#f-sizes').value);
-  const stock = splitList($('#f-stock').value).map(Number);
-  const add = splitList($('#f-add').value).map(Number);
   const colors = $('#f-colors').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-    const [name, main, shade] = l.split(',').map(x => x.trim());
+    const [name = '', main = '', shade = ''] = l.split(',').map(x => x.trim());
     return { name, main, shade };
   });
-  if (!sizes.length || stock.length !== sizes.length || add.length !== sizes.length) return say('Sizes, stock and extra price must have the same number of entries.', true);
-  if (!colors.length || colors.some(c => !c.name || !/^#[0-9a-f]{6}$/i.test(c.main) || !/^#[0-9a-f]{6}$/i.test(c.shade))) return say('Each colour needs a name and two hex codes, like #e2354f.', true);
-  if (stock.some(n => !(n >= 0)) || add.some(n => !(n >= 0))) return say('Stock and extra price must be 0 or more.', true);
-
-  const id = $('#f-id').value.trim();
-  const existing = selected === 'new' ? null : products[selected];
-  if (products.some((p, i) => p.id === id && i !== selected)) return say(`The id "${id}" is already used.`, true);
-
-  const record = {
-    // keep the rich details (features, specs, FAQ...) when editing
-    ...(existing || { kind: '', blurb: '', long: '', feats: [], specs: [], box: [], care: '', faq: [], zoom: '0 0 400 400', zname: 'Product', dim: ['', ''], dimnote: '' }),
-    id,
+  const body = {
+    id: $('#f-id').value.trim(),
     name: $('#f-name').value.trim(),
     kind: $('#f-kind').value.trim(),
     price: Number($('#f-price').value),
     blurb: $('#f-blurb').value.trim(),
-    sizes, stock, add, colors,
+    sizes: splitList($('#f-sizes').value),
+    stock: splitList($('#f-stock').value).map(Number),
+    add: splitList($('#f-add').value).map(Number),
+    colors,
   };
-  if (existing) products[selected] = record;
-  else { products.push(record); selected = products.length - 1; }
-  save();
-  renderList();
-  fill(record);
-  say(existing ? 'Saved changes.' : 'Product created.');
+  const creating = selected === 'new';
+  $('#save').disabled = true;
+  try {
+    if (creating) await api('POST', '/api/admin/products', body);
+    else await api('PUT', `/api/admin/products/${encodeURIComponent(products[selected].id)}`, body);
+    await loadProducts();
+    const saved = products.findIndex(p => p.id === body.id);
+    select(saved);
+    say(creating ? 'Product created.' : 'Saved changes.');
+  } catch (problem) {
+    say(problem.message, true);
+    showErrors(problem.fields);
+  } finally {
+    $('#save').disabled = false;
+  }
 });
 
-$('#delete').addEventListener('click', () => {
+$('#delete').addEventListener('click', async () => {
   if (selected === null || selected === 'new') return;
   const p = products[selected];
-  if (!confirm(`Delete "${p.name}"? This cannot be undone, except with "Discard changes".`)) return;
-  products.splice(selected, 1);
-  save();
+  if (!confirm(`Delete "${p.name}" from the shop? This cannot be undone.`)) return;
+  try {
+    await api('DELETE', `/api/admin/products/${encodeURIComponent(p.id)}`);
+    await loadProducts();
+    select(null);
+    say(`Deleted ${p.name}.`);
+  } catch (problem) {
+    say(problem.message, true);
+  }
+});
+
+$('#reload').addEventListener('click', async () => {
+  await loadProducts();
   select(null);
-  say(`Deleted ${p.name}.`);
+  say('Reloaded.');
 });
 
-$('#download').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(products, null, 2) + '\n'], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'products.json' });
-  a.click();
-  say('Downloaded. Replace products.json in the repo with this file, then commit it.');
+$('#logout').addEventListener('click', async () => {
+  await api('POST', '/api/logout').catch(() => {});
+  location.replace('/login');
 });
 
-$('#reset').addEventListener('click', async () => {
-  if (!confirm('Throw away local changes and reload products.json from the repo?')) return;
-  localStorage.removeItem(KEY);
-  await load();
-  select(null);
-  say('Reloaded from products.json.');
-});
-
-async function load() {
-  const draft = localStorage.getItem(KEY);
-  if (draft) { products = JSON.parse(draft); return; }
-  const r = await fetch('products.json');
-  products = await r.json();
-}
-
-load().then(() => { renderList(); fill(null); $('#delete').disabled = true; })
-  .catch(() => say('Could not load products.json. Open this page through the website, not as a local file.', true));
+loadProducts().then(() => select(null)).catch(() => say('Could not load the products. Check that the shop server is running.', true));
 </script>
 </body>
 </html>

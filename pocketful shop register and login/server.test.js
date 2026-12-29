@@ -16,8 +16,8 @@ after(() => { server.closeAllConnections(); server.close(); });
 // A tiny browser that remembers its login cookie.
 function browser() {
   let cookie = '';
-  const go = async (path, body, headers = {}) => {
-    const r = await fetch(base + path, { redirect: 'manual', method: body ? 'POST' : 'GET', headers: { cookie, ...(body && { 'Content-Type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) });
+  const go = async (path, body, headers = {}, method = body ? 'POST' : 'GET') => {
+    const r = await fetch(base + path, { redirect: 'manual', method, headers: { cookie, ...(body && { 'Content-Type': 'application/json' }), ...headers }, body: body && JSON.stringify(body) });
     const set = r.headers.get('set-cookie');
     if (set) cookie = set.split(';')[0];
     return { status: r.status, set, headers: r.headers, data: await r.json().catch(() => null) };
@@ -112,8 +112,55 @@ test('private files and other websites are refused', async () => {
 });
 
 test('the account type is kept and must match at login', async () => {
-  await browser()('/api/register', person('boss@example.com', { role: 'admin' }));
+  await browser()('/api/register', person('boss@example.com'));
+  assert.equal(server.makeAdmin('boss@example.com'), 1);
   const login = role => browser()('/api/login', { email: 'boss@example.com', password: 'violet kettle moon', role });
   assert.equal((await login('customer')).status, 401);
-  assert.equal((await login('admin')).status, 200);
+  assert.equal((await login('admin')).data.user.role, 'admin');
+});
+
+test('admin accounts cannot be made from the sign-up page', async () => {
+  const r = await browser()('/api/register', person('sneaky@example.com', { role: 'admin' }));
+  assert.equal(r.status, 403);
+  assert.equal((await browser()('/api/login', { email: 'sneaky@example.com', password: 'violet kettle moon', role: 'admin' })).status, 401);
+  assert.equal(server.makeAdmin('nobody@example.com'), 0);
+});
+
+test('only admins can open the product page or change products', async () => {
+  const customer = browser();
+  await customer('/api/register', person('shopper@example.com'));
+  const admin = browser();
+  await admin('/api/login', { email: 'boss@example.com', password: 'violet kettle moon', role: 'admin' });
+  const anon = browser();
+
+  assert.equal((await anon('/admin')).status, 302);
+  assert.equal((await customer('/admin')).status, 302);
+  assert.equal((await admin('/admin')).status, 200);
+
+  const product = { id: 'test-chair', name: 'Test chair', kind: 'Home', price: 80, blurb: 'A chair for tests.', sizes: ['One size'], stock: [5], add: [0], colors: [{ name: 'Teal', main: '#168a8a', shade: '#0b5c60' }] };
+  for (const who of [anon, customer]) {
+    assert.equal((await who('/api/admin/products')).status, who === anon ? 401 : 403);
+    assert.equal((await who('/api/admin/products', product)).status, who === anon ? 401 : 403);
+  }
+
+  const made = await admin('/api/admin/products', product);
+  assert.equal(made.status, 200);
+  assert.equal(made.data.name, 'Test chair');
+  assert.equal((await admin('/api/admin/products', product)).data.fields.id, 'That ID is already used.');
+  assert.ok((await admin('/api/admin/products', { ...product, id: 'bad-one', price: -1 })).data.fields.price);
+  assert.ok((await admin('/api/admin/products', { ...product, id: 'bad-two', stock: [1, 2] })).data.fields.stock);
+
+  const edited = await admin('/api/admin/products/test-chair', { ...product, price: 95 }, {}, 'PUT');
+  assert.equal(edited.data.price, 95);
+  assert.equal(edited.data.zname, 'Product'); // details set on create are kept
+  assert.equal((await admin('/api/admin/products/missing-one', product, {}, 'PUT')).status, 404);
+
+  const shop = (await browser()('/products.json')).data;
+  assert.equal(shop.find(p => p.id === 'test-chair').price, 95);
+
+  assert.equal((await customer('/api/admin/products/test-chair', { ...product, price: 1 }, {}, 'PUT')).status, 403);
+  assert.equal((await customer('/api/admin/products/test-chair', {}, {}, 'DELETE')).status, 403);
+  assert.equal((await admin('/api/admin/products/test-chair', {}, {}, 'DELETE')).data.ok, true);
+  assert.equal((await admin('/api/admin/products/test-chair', {}, {}, 'DELETE')).status, 404);
+  assert.equal((await browser()('/products.json')).data.some(p => p.id === 'test-chair'), false);
 });

@@ -16,6 +16,19 @@ Run these inside this folder. They start the main shop page, `../shopping-websit
 Then open <http://localhost:3000>. Press `Ctrl+C` in the terminal to stop it.
 Accounts and checkout need this server.
 
+## Customer and admin accounts
+
+- Customers create an account on the register page. Admin accounts are **not** possible from the register page.
+- The login page has a **Customer / Admin** choice. It must match the account, or the login is refused.
+- An admin logs in and goes to `/admin`, the product page: create, search, update and delete products. Anyone else who opens `/admin` is sent to the login page, and the product changes are refused for them by the server.
+- To make an admin, the account must already exist as a customer. On the server, run:
+
+```
+node server.js --make-admin name@example.com
+```
+
+Products are kept in the database. The first start copies in `../products.json`, and the shop reads its products from `/products.json`.
+
 ## Turn on reset emails
 
 "Forgot password?" sends its emails through Gmail. A separate Gmail account just for the shop is best,
