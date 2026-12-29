@@ -12,22 +12,26 @@ const sha = text => createHash('sha256').update(text).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
 
 /* ---------- Files the browser may ask for. Nothing else is ever served. ---------- */
+// Inside the H-CK3R project this runs the main shop page. On its own, it runs the copy in this folder.
+const MAIN_SHOP = '../shopping-website.html';
+const SHOP = fs.existsSync(path.join(__dirname, MAIN_SHOP)) ? MAIN_SHOP : 'index.html';
 const PAGES = {
-  '/': 'index.html', '/index.html': 'index.html',
+  '/': SHOP, '/index.html': SHOP,
+  ...(SHOP === MAIN_SHOP && { '/shopping-website.html': SHOP, '/products.json': '../products.json' }),
   '/login': 'account/login.html', '/register': 'account/register.html',
   '/forgot': 'account/forgot.html', '/reset': 'account/reset.html',
   '/account/account.css': 'account/account.css', '/account/account.js': 'account/account.js',
   '/account/backpack.svg': 'account/backpack.svg', '/account/umbrella.svg': 'account/umbrella.svg',
   '/account/lamp.svg': 'account/lamp.svg'
 };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8' };
 
 class Problem extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields; }
 }
 
 /* ---------- Tidying what the browser sends ---------- */
-const isId = id => typeof id === 'string' && /^[a-z]{1,30}$/.test(id);
+const isId = id => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id);
 const isIndex = n => Number.isInteger(n) && n >= 0 && n < 50;
 function cleanBag(...bags) {
   const lines = new Map();
@@ -239,7 +243,7 @@ function createApp({ dbFile, baseUrl, sendReset }) {
     const file = Object.hasOwn(PAGES, url) && PAGES[url];
     if (!file) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Page not found'); }
     if ((url === '/login' || url === '/register') && currentUser(req)) { res.writeHead(302, { Location: '/#shop', 'Cache-Control': 'no-store' }); return res.end(); }
-    const inline = file === 'index.html' ? " 'unsafe-inline'" : ''; // the shop page keeps its script and styles inside it
+    const inline = file === SHOP ? " 'unsafe-inline'" : ''; // the shop page keeps its script and styles inside it
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file)],
       'Cache-Control': file.endsWith('.html') ? 'no-store' : 'no-cache',

@@ -1,5 +1,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { createApp } = require('./server');
 
 let server, base;
@@ -93,6 +95,12 @@ test('a reset link works once and logs out other browsers', async () => {
   assert.equal((await go('/api/reset', change)).status, 410);
   assert.equal((await old('/api/login', { email: 'reset@example.com', password: 'violet kettle moon' })).status, 401);
   assert.equal((await old('/api/login', { email: 'reset@example.com', password: 'copper river song' })).status, 200);
+});
+
+test('serves the main shop page and its products', async () => {
+  const page = await (await fetch(base + '/')).text();
+  assert.equal(page, fs.readFileSync(path.join(__dirname, '../shopping-website.html'), 'utf8'));
+  assert.ok((await browser()('/products.json')).data.length);
 });
 
 test('private files and other websites are refused', async () => {

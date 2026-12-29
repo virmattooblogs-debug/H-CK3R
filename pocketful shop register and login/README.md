@@ -9,8 +9,10 @@ npm install     (first time only)
 npm start
 ```
 
+Run these inside this folder. They start the main shop page, `../shopping-website.html`, with login and register.
+
 Then open <http://localhost:3000>. Press `Ctrl+C` in the terminal to stop it.
-Opening `index.html` by double-clicking still shows the products, but accounts and checkout need the server.
+Accounts and checkout need this server.
 
 ## Turn on reset emails
 
@@ -30,7 +32,9 @@ While `BASE_URL` is `http://localhost:3000`, reset links only open on this compu
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The shop, bag and checkout |
+| `../shopping-website.html` | The shop, bag and checkout |
+| `../products.json` | The products it sells |
+| `index.html` | An older copy of the shop, used only if this folder is moved out of the project |
 | `account/` | Login, register, forgot and reset pages |
 | `server.js` | Accounts, logins, saved bags and favourites |
 | `passwords.js` | Password hashing and rules |

@@ -7,7 +7,7 @@ const resetToken = location.hash.slice(1);
 
 /* Where to go afterwards: a shop page name such as "bag" or "lamp", never a full address */
 const asked = new URLSearchParams(location.search).get('next') || '';
-const next = /^[a-z]{1,30}$/.test(asked) ? asked : 'shop';
+const next = /^[a-z0-9-]{1,60}$/.test(asked) ? asked : 'shop';
 if (next === 'bag') $('#intro').textContent = 'Then you can finish checking out. Your bag is safe.';
 for (const a of document.querySelectorAll('[data-keep-next]')) if (next !== 'shop') a.search = `?next=${next}`;
 
