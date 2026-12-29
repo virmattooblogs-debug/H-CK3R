@@ -75,7 +75,7 @@ dialog::backdrop{background:#1b1020aa}#bagbody{padding:20px;display:grid;gap:16p
 <body>
 <header class="band field">
   <a class="logo" href="#shop">Pocketful</a>
-  <a href="#shop">Shop all</a><a href="#saved">Saved</a>
+  <a href="#shop">Shop all</a><a href="#saved">Saved</a><a href="#login" id="auth">Log in</a>
   <button id="openbag">Bag (<span id="count">0</span>)</button>
 </header>
 <main id="main" tabindex="-1" style="outline:0"></main>
@@ -184,7 +184,7 @@ const KEY='pocketful-v1';
 let S={bag:[],saved:[],reviews:{},draft:{},ship:'standard'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 S.bag=S.bag.filter(b=>find(b.id));
-const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}$('#count').textContent=S.bag.reduce((n,b)=>n+b.q,0)};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}$('#count').textContent=S.bag.reduce((n,b)=>n+b.q,0);$('#auth').textContent=S.user?'Log out':'Log in'};
 const svg=(p,c=0,box='0 0 400 400',extra='')=>`<svg viewBox="${box}" role="img" aria-label="${p.name}, ${p.colors[c][0]}">${draw[p.id](p.colors[c][1],p.colors[c][2])}${extra}</svg>`;
 const cost=(p,z)=>p.price+p.add[z];
 const inBag=(id,z)=>S.bag.reduce((n,b)=>n+(b.id===id&&b.z===z?b.q:0),0);
@@ -236,6 +236,37 @@ function shop(){
 function saved(){const l=P.filter(p=>S.saved.includes(p.id));
   $('#main').innerHTML=`<section class="band"><h1 style="margin-bottom:28px">Saved</h1>${l.length?`<div class="cards">${l.map(card).join('')}</div>`:'<p class="lead">Nothing saved yet. Press Save on a product to find it here.</p><a href="#shop">Browse the shop</a>'}</section>`}
 
+/* ---------- Practice accounts: kept in this browser only, so this is not real security ---------- */
+let pending=null;
+if(typeof S.user==='string')delete S.user;
+S.accounts??={};
+const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
+async function scramble(pass,salt){
+  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256))}
+function account(register){
+  $('#main').innerHTML=`<section class="band"><form id="authform" style="max-width:380px;margin:auto"><h1>${register?'Register':'Log in'}</h1>${pending?'<p>Log in to save this item.</p>':''}
+  <fieldset><legend>I am a</legend><div class="row">${[['customer','Customer'],['admin','Admin']].map((r,i)=>`<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="radio" name="role" value="${r[0]}" style="width:auto;min-height:0"${i?'':' checked'}>${r[1]}</label>`).join('')}</div></fieldset>
+  <label>Email<input id="lemail" type="email" required autocomplete="off"></label>
+  <label>Password<input id="lpass" type="password" required${register?' minlength="8"':''} autocomplete="off"></label>
+  ${register?'<label>Type the password again<input id="lpass2" type="password" required autocomplete="off"></label>':''}
+  <button class="go">${register?'Create account':'Log in'}</button><p id="authsay" role="alert"></p>
+  <p>${register?'Already registered? <a href="#login">Log in</a>':'New here? <a href="#register">Register</a>'}</p>
+  <p class="small">Practice accounts are kept in this browser only. Don’t use a real password.</p></form></section>`;
+  $('#authform').onsubmit=async e=>{e.preventDefault();
+    const email=$('#lemail').value.trim().toLowerCase(),pass=$('#lpass').value,role=e.target.elements.role.value,say=t=>$('#authsay').textContent=t;
+    let a=S.accounts[email];
+    if(register){
+      if(a)return say('That email is already registered. Log in instead.');
+      if(pass!==$('#lpass2').value)return say('The passwords don’t match.');
+      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+      a=S.accounts[email]={role,salt,hash:await scramble(pass,salt)};
+    }else if(!a||a.role!==role||await scramble(pass,a.salt)!==a.hash)return say('Email, password or account type is wrong.');
+    S.user={email,role:a.role};
+    const id=pending;if(id&&!S.saved.includes(id))S.saved.push(id);
+    keep();location.hash=id||'shop'}}
+$('#auth').onclick=e=>{if(!S.user)return;e.preventDefault();delete S.user;keep();if($('#buy'))buy()};
+
 /* ---------- Bag and practice checkout ---------- */
 function bag(done){
   const sub=S.bag.reduce((n,b)=>n+b.q*cost(find(b.id),b.z),0),ship=S.ship==='express'?EXPRESS:sub>=FREE_FROM?0:STANDARD;
@@ -258,7 +289,7 @@ document.addEventListener('click',e=>{
   else if(d.z){V.z=+d.z;V.q=1;buy();again($('#buy'),`[data-z="${d.z}"]`)}
   else if(d.q){V.q+=+d.q;buy();again($('#buy'),`[data-q="${d.q}"]`)}
   else if(b.id==='add'){const {p,c,z,q}=V,x=S.bag.find(i=>i.id===p.id&&i.c===c&&i.z===z);x?x.q+=q:S.bag.push({id:p.id,c,z,q});V.q=1;keep();buy(`Added ${q} to your bag`);again($('#buy'),'#add')}
-  else if(b.id==='save'){const i=S.saved.indexOf(V.p.id);i<0?S.saved.push(V.p.id):S.saved.splice(i,1);keep();buy();again($('#buy'),'#save')}
+  else if(b.id==='save'){if(!S.user){pending=V.p.id;location.hash='login';return}const i=S.saved.indexOf(V.p.id);i<0?S.saved.push(V.p.id):S.saved.splice(i,1);keep();buy();again($('#buy'),'#save')}
   else if(d.unrev){S.reviews[V.p.id].splice(+d.unrev,1);keep();revs()}
   else if(d.bq||d.del||d.order){
     if(d.order){S.bag=[]}else if(d.del)S.bag.splice(+d.del,1);
@@ -266,7 +297,7 @@ document.addEventListener('click',e=>{
     keep();bag(+d.order||0);again($('#bagbody'),d.bq?`[data-bq="${d.bq}"]`:'[data-close]');if($('#buy')){V.q=1;buy()}}
 });
 $('#bag').addEventListener('change',e=>{if(e.target.id==='shipsel'){S.ship=e.target.value;keep();bag();again($('#bagbody'),'#shipsel')}});
-function route(){const h=location.hash.slice(1);$('#bag').open&&$('#bag').close();h==='shop'?shop():h==='saved'?saved():detail(find(h)||P[0]);scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);$('#bag').open&&$('#bag').close();if(h!=='login'&&h!=='register')pending=null;h==='shop'?shop():h==='saved'?saved():h==='login'?account(false):h==='register'?account(true):detail(find(h)||P[0]);scrollTo(0,0)}
 addEventListener('hashchange',()=>{route();$('#main').focus({preventScroll:true})});
 keep();route();
 }
