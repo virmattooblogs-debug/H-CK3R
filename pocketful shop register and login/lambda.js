@@ -15,7 +15,8 @@ exports.handler = async event => {
   const req = {
     method: event.requestContext.http.method,
     path: event.rawPath,
-    cookie: headers.cookie,
+    // HTTP API sends cookies in their own list, not in the headers
+    cookie: event.cookies ? event.cookies.join("; ") : headers.cookie,
     origin: headers.origin,
     ip: event.requestContext.http.sourceIp,
     contentType: headers['content-type'],
