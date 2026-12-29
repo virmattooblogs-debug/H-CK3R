@@ -45,7 +45,7 @@ class BackendStack extends cdk.Stack {
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.ARM_64,
-      memorySize: 256,
+      memorySize: 512, // password hashing (scrypt) needs about 128 MB on its own
       timeout: cdk.Duration.seconds(10),
       environment: { TABLE_NAME: table.tableName, PUBLIC_ORIGIN: `https://${DOMAIN}` },
       bundling: { minify: true, sourceMap: false }
