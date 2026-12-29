@@ -131,51 +131,8 @@ umbrella:(c,d)=>`<ellipse cx="205" cy="384" rx="70" ry="7" fill="#0003"/><path d
 };
 
 const red=['Cherry','#e2354f','#a81538'],blue=['Cobalt','#2f62d9','#1c3f9c'],plum=['Plum','#7b3fa0','#532470'],teal=['Teal','#168a8a','#0b5c60'],white=['Chalk','#f3f0ea','#c9c2b8'];
-/* stock: one number per size, in the same order as sizes */
-const P=[
-{id:'backpack',name:'Everyday backpack',kind:'Carry',price:49,colors:[red,blue,plum],sizes:['18 litre','24 litre'],stock:[14,4],add:[0,10],zoom:'105 205 190 150',zname:'Pocket',dim:['30 cm','44 cm'],dimnote:'24 litre: 33 × 48 × 17 cm',
- blurb:'A light, water-resistant backpack with a padded laptop sleeve and a front pocket you can reach without taking it off.',
- long:'Built for school, work and one-night trips. The main compartment opens wide, so nothing gets lost at the bottom.',
- feats:[['Padded laptop sleeve','Raised off the base, so a set-down bag doesn’t knock the laptop.'],['Water-resistant shell','Coated fabric and covered zips handle a rainy walk.'],['Two side pockets','Stretchy enough for a bottle or a folded umbrella.'],['Shaped straps','Foam straps with a chest clip spread the weight.']],
- specs:[['Material','600D recycled polyester'],['Lining','210D polyester'],['Size','30 × 44 × 15 cm (18 litre)'],['Weight','720 g (18 litre), 810 g (24 litre)'],['Laptop fit','Up to 14 inch, or 16 inch in 24 litre'],['Pockets','1 main, 1 front, 2 side, 1 hidden']],
- box:['Backpack','Detachable chest clip','Care card'],care:'Wipe with a damp cloth and mild soap. Air dry. Don’t machine wash, bleach or tumble dry.',
- faq:[['Can I take it on a plane?','Both sizes are within many airlines’ cabin limits, but limits differ, so check yours.'],['Is it fully waterproof?','No. It resists rain, but it shouldn’t be put under water.'],['Which size should I choose?','18 litre suits daily use. Choose 24 litre for a 16 inch laptop or overnight clothes.']]},
-{id:'headphones',name:'Quiet headphones',kind:'Tech',price:89,colors:[blue,red,white],sizes:['One size'],stock:[9],add:[0],zoom:'255 195 100 165',zname:'Ear cup',dim:['17 cm','19 cm'],
- blurb:'Wireless over-ear headphones with noise cancelling, soft cushions and up to 35 hours of battery.',
- long:'Turn the noise cancelling on for the bus, or let sound in when you need to hear a friend.',
- feats:[['Noise cancelling','Lowers steady noise such as fans, engines and traffic.'],['35-hour battery','Ten minutes of charging gives about three hours.'],['Two devices at once','Move from laptop to phone without pairing again.'],['Folds flat','The cups turn inwards to fit the case.']],
- specs:[['Connection','Bluetooth 5.3, 3.5 mm cable'],['Battery','35 hours, or 28 with noise cancelling'],['Charging','USB-C, 2 hours to full'],['Drivers','40 mm'],['Weight','245 g'],['Microphones','4']],
- box:['Headphones','USB-C charging cable','3.5 mm audio cable','Carry case'],care:'Wipe cushions with a dry cloth. Keep away from water. Store in the case.',
- faq:[['Do they work with a cable?','Yes, the 3.5 mm cable works even when the battery is empty.'],['Can I use them for calls?','Yes, there are microphones in both cups.'],['Can I replace the cushions?','Yes, they twist off.']]},
-{id:'bottle',name:'All-day bottle',kind:'Carry',price:19,colors:[teal,red,white],sizes:['500 ml','750 ml'],stock:[22,17],add:[0,5],zoom:'140 5 120 130',zname:'Cap',dim:['7 cm','23 cm'],dimnote:'750 ml: 7.5 × 28 cm',
- blurb:'A steel bottle with double walls that keeps water cold for 24 hours and tea hot for 12.',
- long:'The loop cap is easy to carry with one finger, and the wide neck takes ice cubes.',
- feats:[['Double steel walls','Cold stays cold and the outside stays dry.'],['Leakproof cap','A silicone ring seals it, even upside down in a bag.'],['Wide neck','Fits ice cubes and a cleaning brush.'],['Grippy finish','A powder coat that isn’t slippery when wet.']],
- specs:[['Material','18/8 stainless steel'],['Cold / hot','24 hours / 12 hours'],['Size','7 × 23 cm (500 ml)'],['Weight','290 g (500 ml), 370 g (750 ml)'],['Cap','BPA-free plastic, silicone ring']],
- box:['Bottle','Loop cap','Spare silicone ring'],care:'Hand wash with warm soapy water and leave the cap off to dry. Don’t freeze or microwave.',
- faq:[['Can I put fizzy drinks in it?','It’s best not to: pressure can build up under the cap.'],['Will it fit a car cup holder?','The 500 ml fits most. The 750 ml may be too wide.']]},
-{id:'lamp',name:'Bendy desk lamp',kind:'Home',price:35,colors:[red,teal,white],sizes:['One size'],stock:[3],add:[0],zoom:'35 60 175 165',zname:'Shade',dim:['36 cm','42 cm'],
- blurb:'A jointed desk lamp with three brightness levels and a warm, glare-free light for reading.',
- long:'Tilt the shade, bend the arm and touch the base. It stays exactly where you leave it.',
- feats:[['Two moving joints','Bring the light close or bounce it off a wall.'],['Three levels','Tap the base to change brightness.'],['Deep shade','Keeps the light on the page and out of your eyes.'],['Steady base','A weighted base keeps it from tipping.']],
- specs:[['Light','LED, 6 W, 480 lumens'],['Colour','Warm white, 3000 K'],['Power','USB-C, 5 V'],['Material','Painted steel'],['Size','36 × 42 cm'],['Weight','1.1 kg']],
- box:['Lamp','1.5 m USB-C cable','Wall plug'],care:'Unplug and let it cool, then dust with a dry cloth.',
- faq:[['Can I change the bulb?','The LED is built in, so it isn’t replaceable.'],['Can a power bank run it?','Yes, any 5 V USB power bank of 10 W or more.']]},
-{id:'mug',name:'Dipped mug',kind:'Home',price:12,colors:[plum,teal,red],sizes:['300 ml','420 ml'],stock:[30,0],add:[0,3],zoom:'70 80 230 110',zname:'Rim',dim:['12 cm','9 cm'],dimnote:'420 ml: 13 × 11 cm',
- blurb:'A stoneware mug with a colour-glazed body, a pale dipped base and a handle big enough for a whole hand.',
- long:'Thick walls hold the heat and the wide foot stays put on a busy desk.',
- feats:[['Thick stoneware','Keeps drinks warmer than thin china.'],['Roomy handle','Fits three or four fingers.'],['Dipped base','The glaze line varies a little on each one.'],['Everyday tough','Safe in the microwave and dishwasher.']],
- specs:[['Material','Glazed stoneware'],['Size','12 × 9 cm with handle (300 ml)'],['Weight','340 g (300 ml), 430 g (420 ml)'],['Microwave','Safe'],['Dishwasher','Safe']],
- box:['Mug','Recycled card box'],care:'Dishwasher and microwave safe. Avoid sudden changes from very cold to very hot.',
- faq:[['Are all mugs identical?','The shape is, but the dip line varies slightly.'],['Is the glaze food safe?','Yes, the glaze is lead-free.']]},
-{id:'umbrella',name:'Windproof umbrella',kind:'Carry',price:25,colors:[plum,blue,red],sizes:['Compact','Full length'],stock:[11,6],add:[0,6],zoom:'20 25 360 200',zname:'Canopy',dim:['98 cm','58 cm'],dimnote:'Full length: 112 × 86 cm',
- blurb:'An eight-rib umbrella that flexes in strong wind and dries quickly after a shake.',
- long:'Fibreglass ribs bend and spring back. The curved handle hooks on an arm, a chair or a door.',
- feats:[['Flexible ribs','Fibreglass bends where metal would snap.'],['One-touch opening','Press the button and walk out.'],['Quick-dry canopy','Water beads up and shakes off.'],['Hook handle','Hang it anywhere to dry.']],
- specs:[['Canopy','190T pongee, water-repellent'],['Ribs','8, fibreglass'],['Open width','98 cm, or 112 cm full length'],['Weight','360 g compact, 480 g full length'],['Opening','Automatic']],
- box:['Umbrella','Fabric sleeve'],care:'Dry it open before storing. Clean with cold water only.',
- faq:[['Does it close automatically?','No, it opens automatically and closes by hand.'],['What if it turns inside out?','Close it and open it again. The ribs spring back.']]}
-];
+/* Products are loaded from products.json (edit them in admin.html) */
+let P=[];
 
 /* ---------- Helpers and saved state ---------- */
 const $=s=>document.querySelector(s),find=id=>P.find(p=>p.id===id);
@@ -185,7 +142,8 @@ let S={bag:[],saved:[],reviews:{},draft:{},ship:'standard'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 S.bag=S.bag.filter(b=>find(b.id));
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}$('#count').textContent=S.bag.reduce((n,b)=>n+b.q,0)};
-const svg=(p,c=0,box='0 0 400 400',extra='')=>`<svg viewBox="${box}" role="img" aria-label="${p.name}, ${p.colors[c][0]}">${draw[p.id](p.colors[c][1],p.colors[c][2])}${extra}</svg>`;
+const genericArt=(c,d)=>`<rect x="60" y="60" width="280" height="280" rx="48" fill="${c}"/><path d="M60 230h280v78c0 26-21 48-48 48H108c-26 0-48-22-48-48z" fill="${d}"/>`;
+const svg=(p,c=0,box='0 0 400 400',extra='')=>`<svg viewBox="${box}" role="img" aria-label="${p.name}, ${p.colors[c][0]}">${(draw[p.id]||genericArt)(p.colors[c][1],p.colors[c][2])}${extra}</svg>`;
 const cost=(p,z)=>p.price+p.add[z];
 const inBag=(id,z)=>S.bag.reduce((n,b)=>n+(b.id===id&&b.z===z?b.q:0),0);
 const day=n=>{const d=new Date();while(n){d.setDate(d.getDate()+1);if(d.getDay())n--}return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})};
@@ -267,8 +225,9 @@ document.addEventListener('click',e=>{
 });
 $('#bag').addEventListener('change',e=>{if(e.target.id==='shipsel'){S.ship=e.target.value;keep();bag();again($('#bagbody'),'#shipsel')}});
 function route(){const h=location.hash.slice(1);$('#bag').open&&$('#bag').close();h==='shop'?shop():h==='saved'?saved():detail(find(h)||P[0]);scrollTo(0,0)}
-addEventListener('hashchange',()=>{route();$('#main').focus({preventScroll:true})});
-keep();route();
+addEventListener('hashchange',()=>{if(P.length)route();$('#main').focus({preventScroll:true})});
+keep();
+fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{P=d.map(p=>({...p,colors:p.colors.map(c=>[c.name,c.main,c.shade])}));route()}).catch(()=>{$('#main').innerHTML='<p class="band field">Sorry, the products could not be loaded.</p>'});
 }
 </script>
 </body>
