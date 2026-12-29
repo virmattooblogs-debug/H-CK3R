@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose a new password | Pocketful</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="/account/account.css" rel="stylesheet">
+<script src="/account/account.js" defer></script>
+</head>
+<body>
+<header><a class="logo" href="/#shop">Pocketful</a><a href="/#shop">Back to shop</a></header>
+<main>
+<section class="card">
+<div id="ask"><h1>Choose a new password</h1>
+<p class="intro">Pick one you don’t use on other sites.</p>
+<p class="alert" role="alert" hidden></p>
+<form data-action="reset" novalidate>
+<div class="box"><label for="password">New password</label><div class="pw"><input id="password" name="password" type="password" autocomplete="new-password" maxlength="128" aria-describedby="password-hint password-error"><button type="button" class="show" aria-label="Show passwords">Show</button></div><p class="hint" id="password-hint">At least 8 characters. A few random words work well.</p><p class="error" id="password-error"></p></div>
+<div class="box"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" aria-describedby="confirm-error"><p class="error" id="confirm-error"></p></div>
+<button class="go">Save and log in</button>
+</form></div>
+<div id="expired" hidden><h1 tabindex="-1">This link no longer works</h1>
+<p class="intro">Reset links expire after 1 hour and can only be used once.</p>
+<p><a class="go" href="/forgot">Get a new link</a></p></div>
+<p class="swap"><a href="/login">Back to log in</a></p>
+</section>
+<aside><img src="/account/lamp.svg" alt="" width="400" height="400"><h2>Nearly there</h2><p>You’ll be logged in here, and logged out everywhere else.</p></aside>
+</main>
+</body>
+</html>

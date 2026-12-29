@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log in | Pocketful</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="/account/account.css" rel="stylesheet">
+<script src="/account/account.js" defer></script>
+</head>
+<body>
+<header><a class="logo" href="/#shop">Pocketful</a><a href="/#shop">Back to shop</a></header>
+<main>
+<section class="card">
+<h1>Log in</h1>
+<p class="intro" id="intro">Good to see you again.</p>
+<p class="alert" role="alert" hidden></p>
+<form data-action="login" novalidate>
+<div class="box"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="email-error"><p class="error" id="email-error"></p></div>
+<div class="box"><div class="split"><label for="password">Password</label><a href="/forgot">Forgot password?</a></div><div class="pw"><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-error"><button type="button" class="show" aria-label="Show password">Show</button></div><p class="error" id="password-error"></p></div>
+<button class="go">Log in</button>
+</form>
+<p class="swap">New here? <a href="/register" data-keep-next>Create an account</a></p>
+</section>
+<aside><img src="/account/backpack.svg" alt="" width="400" height="400"><h2>Pick up where you left off</h2><p>Your bag and favourites are saved to your account.</p></aside>
+</main>
+</body>
+</html>

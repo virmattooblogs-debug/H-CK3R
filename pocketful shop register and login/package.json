@@ -1,0 +1,17 @@
+{
+  "name": "pocketful-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pocketful sample shop with accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1"
+  }
+}
