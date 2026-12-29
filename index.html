@@ -2,1340 +2,273 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Two-player ping pong</title>
-<meta name="claude:search" content="A two-player ping pong (table tennis) game for one shared keyboard. One player moves with W and E and hits with Q; the other moves with the left and right arrows and hits with the up arrow. Top-down blue table in a wooden-floored arena with side boards with a black bat and a red bat. Two players seen from above hold the bats. Winning points and hitting the ball through gold coins earns money for a shop of sixteen rackets. Each has a special ability, such as a fireball or a freeze, that charges up with every hit. Players can also awaken into one of six anime-style forms, and spend game coins to summon characters, flows and pets of different rarity. Every hit earns a quarter coin, rounded up when the match ends, and a stats screen sums up each match. Named accounts on the device keep coins, items and wins, with save codes to move them. First to 11, win by 2. Similar to Pong, but you must time each swing.">
+<title>Pocketful shop</title>
+<meta name="claude:search" content="A sample shopping website for everyday goods: a backpack, headphones, bottle, lamp, mug and umbrella. Each product has a full details page with a gallery, colours, sizes, stock, delivery dates, features, specifications, care, questions and reviews. Shoppers search and sort the shop, save favourites, fill a bag and try a practice checkout. Bold marigold colour with illustrated products. Also called an online store, e-commerce site or product page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#1d1a16;--red:#c92a2a}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1020);--ink:light-dark(#2b1233,#fbf3ff);--soft:light-dark(#5f4a67,#cdbbd6);
+--field:light-dark(#ffc62e,#6b4700);--fieldink:light-dark(#2b1233,#fff);--panel:light-dark(#fff0c2,#2e1d36);--line:light-dark(#dccfe1,#513c5b);--hot:#d81b4c;--link:light-dark(#b5123c,#ff9db4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#cf9a5e;color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;
-  display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;touch-action:manipulation}
-header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;
-  width:100%;max-width:760px;margin:auto;padding:10px 16px}
-.score{font-weight:800;font-size:44px;line-height:1;display:flex;align-items:center;gap:10px}
-.score i{width:22px;height:22px;border-radius:50%;background:var(--ink)}
-.score.red i{background:var(--red)}
-canvas{width:100%;height:100%;object-fit:contain;display:block}
-button{font:inherit;min-width:46px;min-height:44px;padding:4px 10px;border:0;border-radius:9px;
-  background:var(--ink);color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
-.red button{background:var(--red)}
-button:active{transform:translateY(2px)}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.who{display:flex;align-items:center;gap:10px}
-.who b{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
-@media(max-width:560px){.who{display:grid;gap:4px}.red .who{justify-items:end}.who b{max-width:90px}}
-#acc{width:min(720px,calc(100% - 24px))}
-#people{display:grid;gap:10px;padding:16px}
-.person,.panel{background:#fff;color:var(--ink);border-radius:12px;padding:12px;display:grid;gap:10px}
-.panel{margin:0 16px 16px}
-.person h3,.panel h3{margin:0;font-size:20px;overflow-wrap:anywhere}
-.person p,.panel p{margin:0}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.row .r{background:var(--red)}.row .plain{background:#e9e2d4;color:var(--ink)}
-.row button:disabled{opacity:.5;cursor:default}.row button.on{opacity:1;box-shadow:inset 0 0 0 3px #ffd34d}
-input,textarea{font:inherit;color:var(--ink);background:#fff;border:2px solid #8a8376;border-radius:9px;min-height:44px;padding:8px 12px;flex:1 1 200px;width:100%}
-textarea{height:76px;resize:vertical}
-input:focus-visible,textarea:focus-visible,.person button:focus-visible,.panel button:focus-visible{outline:3px solid #1d5fae;outline-offset:2px}
-#note{margin:0;padding:12px 16px 0;font-weight:800}#note:empty{display:none}
-#stats{width:min(640px,calc(100% - 24px))}
-.sub{margin:0;padding:12px 16px 0;font-weight:800;font-size:17px}
-.tbl{padding:12px 16px}
-table{width:100%;border-collapse:collapse;background:#fff;color:var(--ink);border-radius:12px;overflow:hidden}
-th,td{padding:9px 12px;text-align:end;border-bottom:1px solid #e9e2d4;font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:start}
-thead th{background:#f3eee4}tbody tr:last-child td{border-bottom:0;font-weight:800;font-size:18px}
-td.lead{font-weight:800;color:#1d5fae}
-.coins small{font-size:13px;opacity:.75;font-weight:500}
-#stats .row{padding:0 16px 16px}
-#sum{width:min(960px,calc(100% - 24px))}
-.banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:12px 16px}
-.banners .panel{margin:0;align-content:space-between}
-.pick{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
-.pick button:last-child{background:var(--red)}.pick .on{box-shadow:0 0 0 3px #ffd34d}
-#got{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 16px}#got:empty{display:none}
-#got .item{flex:0 1 170px;animation:pop .45s backwards cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.2) rotate(-12deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){#got .item{animation:none}}
-.tag{font-size:14px;font-weight:800;border-radius:6px;padding:2px 10px;background:var(--tag);color:var(--tagink,#fff)}
-.item.locked canvas{filter:brightness(0);opacity:.22}
-.item .row{justify-content:center}
-.menu button,#close,#accclose,#sumclose{background:#fff;color:var(--ink);padding-inline:16px}
-[data-power]{background:linear-gradient(90deg,#a86a00 var(--f,0%),#5a5348 0)!important}
-[data-power].full{background:#ffe27a!important;color:var(--ink);box-shadow:0 0 0 3px #fff}
-@media(max-width:800px){footer .keys{display:grid;grid-template-columns:repeat(6,auto)}.keys button{grid-column:span 2}.keys [data-power]{grid-column:span 3}}
-@media(max-width:480px){footer .keys{gap:4px}footer .keys button{font-size:14px;padding:4px 5px;min-width:0}header,footer{padding-inline:10px}}
-h3{margin:8px 16px 0;font-size:24px;line-height:1.1;font-weight:800}h3+p{margin:4px 16px 0}
-.side{display:grid;gap:4px}.side.red{justify-items:end}
-.coins{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:18px;line-height:1}
-.coins::before{content:"";width:16px;height:16px;border-radius:50%;background:#ffe27a;border:3px solid #a86a00}
-dialog{width:min(960px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:0;border-radius:16px;
-  background:#1d5fae;color:#fff;overflow:auto}
-dialog::backdrop{background:#1d1a16b0}
-.top{position:sticky;top:0;background:#173f70;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
-h2{margin:0;font-size:32px;line-height:1.05;font-weight:800}
-.wallets{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px 0}
-.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 16px 16px}
-@media(min-width:800px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:480px){.item .buy{grid-template-columns:1fr}}
-.item{background:#fff;color:var(--ink);border-radius:12px;padding:12px;display:grid;gap:6px;justify-items:center;text-align:center;align-content:space-between}
-.item canvas{width:120px;height:120px}
-@media(min-width:800px){#heroes{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.item b{font-weight:800;font-size:20px;line-height:1.1}
-.item .pw{font-size:16px;color:#1d5fae}
-.item p{margin:0;font-size:15px}
-.buy{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-.buy button{font-size:14px;line-height:1.2;padding:4px}
-.buy button:last-child{background:var(--red)}
-.buy button:disabled{opacity:.45;cursor:default}
-.buy button.on{opacity:1;box-shadow:inset 0 0 0 3px #ffd34d}
-.item button:focus-visible{outline-color:#1d5fae}
-.keys{display:flex;gap:6px;touch-action:none}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(16px,calc((100vw - 1240px)/2),4vw)}
+.field{background:var(--field);color:var(--fieldink)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin-bottom:22px}h3{font-size:20px;line-height:1.25}
+a{color:inherit}button,input,select,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:6px 16px}
+input,select,textarea{background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:12px!important}
+header a{min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}
+header .logo{font-size:26px;font-weight:700;text-decoration:none;margin-right:auto}
+header button{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.crumb{font-size:15px;margin-bottom:14px}.crumb a{display:inline-block;padding:8px 0}
+.top{padding-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.stage svg{width:100%;max-height:560px;display:block}
+.thumbs{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.thumbs button{width:84px;padding:4px;background:transparent;border-color:transparent;color:var(--fieldink);font-size:14px;line-height:1.3}
+.thumbs svg{width:100%;height:56px;display:block}.thumbs [aria-pressed=true]{border-color:currentColor}
+.buy{display:grid;gap:16px}.price{font-size:32px;font-weight:700;line-height:1.1}.price small{font-size:15px;font-weight:400}
+fieldset{border:0;padding:0;margin:0}legend{padding:0 0 8px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row [aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot);font-weight:700}
+.sw{display:inline-flex;align-items:center;gap:8px}.sw i{width:22px;height:22px;border-radius:50%;border:1px solid #0005}
+.qty{display:flex;align-items:center;background:var(--bg);color:var(--ink);border-radius:10px}.qty button{border:0;background:none;font-size:22px;width:44px;padding:0}.qty output{width:28px;text-align:center;font-weight:700}
+.buy .go{flex:1 1 180px}
+nav.scroll{display:flex;gap:24px;overflow-x:auto;padding-block:8px;border-bottom:1px solid var(--line)}
+nav.scroll button{flex:none;border:0;background:none;padding:6px 0;font-weight:500;text-decoration:underline;text-underline-offset:5px}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:28px}
+.feats p{color:var(--soft);margin-top:6px}
+.lead{font-size:clamp(20px,2.4vw,26px);line-height:1.4;max-width:42ch;margin-bottom:32px}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0;font-weight:500}
+.top2{align-items:start}ul{margin:0 0 28px;padding-left:20px}li{margin-bottom:6px}
+.panel{background:var(--panel)}
+.ship{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:28px}.ship b{display:block;font-size:26px;line-height:1.2;margin:4px 0}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:14px 0;font-weight:700}details p{padding-bottom:16px;max-width:65ch}
+form{display:grid;gap:14px}label{font-weight:500;display:grid;gap:6px}
+.rev{padding:16px 0;border-bottom:1px solid var(--line)}.rev p{overflow-wrap:anywhere}
+.stars{color:var(--link);letter-spacing:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:28px 22px}
+.card{text-decoration:none;display:block}.card span{display:block;background:var(--field);border-radius:14px;padding:18px;margin-bottom:12px}
+.card svg{width:100%;height:210px;display:block;transition:transform .2s}.card:hover svg{transform:scale(1.05)}
+.card p{color:var(--soft)}.card strong{display:block;margin-top:4px}
+.tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:22px 0 30px}
+.hero{padding-block:16px 0}.hero svg{width:100%;height:clamp(200px,30vw,340px);display:block}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+footer{background:light-dark(#2b1233,#120916);color:#fff}footer .feats p{color:#e2d3ea}
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(460px,100%);height:100%;max-height:none;max-width:none;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1b1020aa}#bagbody{padding:20px;display:grid;gap:16px}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}.line>svg{width:72px;height:72px;background:var(--field);border-radius:10px;padding:6px}
+.sum{display:flex;justify-content:space-between}.big{font-size:22px;font-weight:700}.small{font-size:15px}
+#say{min-height:1.5em;font-weight:700}
+@media(max-width:480px){header{column-gap:12px!important}header .logo{font-size:21px}header a{font-size:15px}header button{padding-inline:10px;font-size:15px}}
+@media(max-width:680px){.two{grid-template-columns:minmax(0,1fr)}.stage svg{max-height:320px}.tools{grid-template-columns:1fr 1fr}.tools label:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.card svg{transition:none}}
 </style>
 </head>
 <body>
-<header>
-  <div class="side"><div class="score"><i></i><span id="s0">0</span></div><div class="who"><b id="n0"></b><span class="coins" id="m0" aria-label="Black's coins">0</span></div></div>
-  <div class="menu"><button id="accounts">Accounts</button><button id="shop">Shop</button><button id="summon">Summon</button><button id="new">New game</button></div>
-  <div class="side red"><div class="score red"><span id="s1">0</span><i></i></div><div class="who"><b id="n1"></b><span class="coins" id="m1" aria-label="Red's coins">0</span></div></div>
+<header class="band field">
+  <a class="logo" href="#shop">Pocketful</a>
+  <a href="#shop">Shop all</a><a href="#saved">Saved</a>
+  <button id="openbag">Bag (<span id="count">0</span>)</button>
 </header>
-<canvas id="c" width="1280" height="1880" aria-label="Ping pong table"></canvas>
-<footer>
-  <div class="keys"><button data-k="KeyQ">Q hit</button><button data-k="KeyW" aria-label="W, move left">W ◀</button><button data-k="KeyE" aria-label="E, move right">E ▶</button><button data-k="KeyS" data-power id="p0">S power</button><button data-k="KeyA" data-power id="a0">A awaken</button></div>
-  <div class="keys red"><button data-k="ArrowLeft" aria-label="Left arrow, move left">◀</button><button data-k="ArrowUp">▲ hit</button><button data-k="ArrowRight" aria-label="Right arrow, move right">▶</button><button data-k="ArrowDown" data-power id="p1">▼ power</button><button data-k="Enter" data-power id="a1">Enter awaken</button></div>
-</footer>
-<dialog id="dlg" aria-labelledby="shopname">
-  <div class="top"><h2 id="shopname">Shop</h2><button id="close">Back to game</button></div>
-  <div class="wallets"><span>Black: <span class="coins" id="w0">0</span></span><span>Red: <span class="coins" id="w1">0</span></span></div>
-  <h3>Rackets</h3><div class="shelf" id="rackets"></div>
-  <h3>Awakenings</h3><p>Fill the awaken bar by hitting the ball. Losing a point fills it faster.</p><div class="shelf" id="heroes"></div>
-</dialog>
-<dialog id="stats" aria-labelledby="statsname">
-  <div class="top"><h2 id="statsname">Match over</h2><button id="statsclose">Close</button></div>
-  <p class="sub" id="statsline"></p>
-  <div class="tbl"><table><thead><tr><th>Stat</th><th id="st0"></th><th id="st1"></th></tr></thead><tbody id="statsrows"></tbody></table></div>
-  <div class="row"><button id="again">Play again</button></div>
-</dialog>
-<dialog id="sum" aria-labelledby="sumname">
-  <div class="top"><h2 id="sumname">Summon</h2><button id="sumclose">Back to game</button></div>
-  <div class="pick"><button id="sum0"></button><button id="sum1"></button></div>
-  <div class="banners" id="banners"></div>
-  <div id="got" aria-live="polite"></div>
-  <h3>Characters</h3><p>Your character plays for you and always gives its bonus.</p><div class="shelf" id="chars"></div>
-  <h3>Pets</h3><p>Your pet sits beside you at the table and always gives its bonus.</p><div class="shelf" id="pets"></div>
-  <h3>Flows</h3><p>Your flow switches on after you hit the ball 4 times in one rally. It lasts until the point ends.</p><div class="shelf" id="flows"></div>
-</dialog>
-<dialog id="acc" aria-labelledby="accname">
-  <div class="top"><h2 id="accname">Accounts</h2><button id="accclose">Back to game</button></div>
-  <p id="note" role="status"></p>
-  <div id="people"></div>
-  <form class="panel" id="newacc"><h3>New account</h3>
-    <div class="row"><input id="accinput" maxlength="14" autocomplete="off" placeholder="Player name" aria-label="Player name"><button>Create account</button></div></form>
-  <div class="panel"><h3>Load a save code</h3>
-    <p>Progress saves by itself in this browser. To move an account to another browser or computer, press Copy save code, then paste the code into this box over there.</p>
-    <textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea>
-    <div class="row"><button id="load">Load code</button></div></div>
-</dialog>
+<main id="main" tabindex="-1" style="outline:0"></main>
+<footer class="band"><div class="feats">
+  <div><h3>Pocketful</h3><p>Useful things for the bag, the desk and the walk home.</p></div>
+  <div><h3>Delivery and returns</h3><p>Free standard delivery from $50. Unused items can come back within 30 days.</p></div>
+  <div><h3>About this site</h3><p>A sample shop: products, prices and stock are made up, and no payment is ever taken.</p></div>
+</div></footer>
+<dialog id="bag" aria-label="Your bag"><div id="bagbody"></div></dialog>
 <script>
 {
-// ---- Settings you can tweak ----
-const WIN = 11;            // points to win (must lead by 2)
-const MOVE = 540;          // bat speed
-const START_SPEED = 400;   // ball speed at serve
-const SPEED_UP = 1.05;     // ball gets this much faster every hit
-const MAX_SPEED = 950;
-const REACH_X = 90, REACH_Y = 78;  // how close the ball must be to hit it
-const SWING = 0.16, COOLDOWN = 0.4; // seconds a swing lasts / wait between swings
+/* ---------- Settings: change these to make the shop yours ---------- */
+const FREE_FROM=50, STANDARD=5, EXPRESS=12;
+const money=n=>'$'+n.toLocaleString('en-US');
 
-const HIT_COIN = .25;      // every hit earns this much, rounded up at the end of the match
-const POINT_COINS = 5, WIN_COINS = 25, TABLE_COIN = 10; // coins for a point, a match, a coin on the table
-
-const CHARGE = 3;          // hits needed to charge a racket's ability
-
-// The shop. size = reach, move = running speed, power = shot speed, aim = how sharply shots angle
-// ability: see useAbility() below. grip = handle wrap colours
-const RACKETS = [
-  { id: 'classic', name: 'Classic', price: 0, info: 'The trusty starter', size: 1, move: 1, power: 1, aim: 1,
-    ability: 'focus', title: 'Focus', does: 'Halves the speed of a ball coming at you', rubber: null, grip: ['#d9a05b', '#a8713a'] },
-  { id: 'runner', name: 'Lightning', price: 40, info: 'You run 35% faster', size: 1, move: 1.35, power: 1, aim: 1,
-    ability: 'dash', title: 'Dash', does: 'Zaps you to where the ball is heading', rubber: '#7a3fc4', grip: ['#ffe14d', '#c99a00'] },
-  { id: 'big', name: 'Big Pan', price: 60, info: '35% more reach', size: 1.35, move: 1, power: 1, aim: 1,
-    ability: 'giant', title: 'Giant', does: 'Your racket grows huge for 5 seconds', rubber: '#0f8f8a', grip: ['#3b4a50', '#222c30'] },
-  { id: 'spin', name: 'Spinner', price: 80, info: 'Shots angle 80% sharper', size: 1, move: 1, power: 1, aim: 1.8,
-    ability: 'curve', title: 'Curveball', does: 'Your next shot swerves wildly and unpredictably', rubber: '#e0559a', grip: ['#ffe3f0', '#c23b7e'] },
-  { id: 'smash', name: 'Smasher', price: 100, info: 'Shots fly 25% faster', size: 1, move: 1, power: 1.25, aim: 1,
-    ability: 'fire', title: 'Fireball', does: 'Your next shot is blazing fast', rubber: '#d9420f', grip: ['#3a2420', '#e8641b'] },
-  { id: 'frost', name: 'Frostbite', price: 120, info: '15% more reach and speed', size: 1.15, move: 1.15, power: 1, aim: 1,
-    ability: 'freeze', title: 'Freeze', does: 'Your rival runs at half speed for 3 seconds', rubber: '#3fb4e6', grip: ['#e8f9ff', '#5c9fc0'] },
-  { id: 'ghost', name: 'Phantom', price: 150, info: 'Sharper, 15% faster shots', size: 1, move: 1, power: 1.15, aim: 1.4,
-    ability: 'ghost', title: 'Vanish', does: 'Your next shot fades out in mid-air', rubber: '#4a4468', grip: ['#d8d2f0', '#7d74a8'] },
-  { id: 'gold', name: 'Champion', price: 250, info: 'Better at everything', size: 1.2, move: 1.2, power: 1.15, aim: 1.4,
-    ability: 'wall', title: 'Golden wall', does: 'Returns the next ball that you miss', rubber: '#e9b41f', grip: ['#8f1d2c', '#ffd34d'] },
-  { id: 'bamboo', name: 'Bamboo', price: 30, info: 'Light, run 15% faster', size: 1, move: 1.15, power: 1, aim: 1,
-    ability: 'dash', title: 'Leap', does: 'Jumps you to where the ball is heading', rubber: '#4f8f32', grip: ['#e8d39a', '#8a6a2c'] },
-  { id: 'sakura', name: 'Sakura', price: 90, info: 'Shots angle 50% sharper', size: 1, move: 1.05, power: 1, aim: 1.5,
-    ability: 'curve', title: 'Petal storm', does: 'Your next shot swerves wildly and unpredictably', rubber: '#f2a7bd', grip: ['#5a2a35', '#f7d3de'] },
-  { id: 'storm', name: 'Thunder Storm', price: 180, info: 'Shots fly 20% faster', size: 1, move: 1.1, power: 1.2, aim: 1,
-    ability: 'zap', title: 'Zap', does: 'Shocks your rival: no swinging for 0.6 seconds', rubber: '#2b2f6b', grip: ['#1d1a16', '#ffe14d'] },
-  { id: 'void', name: 'Black Hole', price: 220, info: '10% more reach, sharper shots', size: 1.1, move: 1, power: 1.1, aim: 1.3,
-    ability: 'warp', title: 'Warp', does: 'Your shot jumps to the other side of the table', rubber: '#16101f', grip: ['#3a2a5a', '#ff8a3a'] },
-  { id: 'diamond', name: 'Diamond', price: 400, info: '25% better at everything', size: 1.25, move: 1.25, power: 1.25, aim: 1.25,
-    ability: 'fire', title: 'Brilliance', does: 'Your next shot is blazing fast', rubber: '#8fd8ef', grip: ['#e8f6fb', '#5aa8c8'] },
-  { id: 'ocean', name: 'Ocean Wave', price: 70, info: 'Sharper shots, run 10% faster', size: 1, move: 1.1, power: 1, aim: 1.2,
-    ability: 'ghost', title: 'Sea mist', does: 'Your next shot fades out in mid-air', rubber: '#1f7fb8', grip: ['#f2e6c8', '#1f7fb8'] },
-  { id: 'neon', name: 'Neon', price: 130, info: 'Run and angle 20% better', size: 1, move: 1.2, power: 1, aim: 1.2,
-    ability: 'zap', title: 'Short circuit', does: 'Shocks your rival: no swinging for 0.6 seconds', rubber: '#1a1033', grip: ['#1a1033', '#ff3fae'] },
-  { id: 'lava', name: 'Lava', price: 160, info: 'Shots 15% faster, 10% more reach', size: 1.1, move: 1, power: 1.15, aim: 1,
-    ability: 'fire', title: 'Eruption', does: 'Your next shot is blazing fast', rubber: '#3a1410', grip: ['#2a1a16', '#ff6a1f'] }
-];
-
-const RAGE = 10, AWAKE_TIME = 8;   // hits needed to awaken, and how many seconds it lasts
-
-// Awakenings, inspired by anime. reach = how far you can hit from, shot = effect on every shot
-const HEROES = [
-  { id: 'golden', name: 'Golden Warrior', price: 0, from: 'Dragon Ball', does: 'Shots fly 35% faster and you run 35% faster', color: '#ff9a1f', move: 1.35, power: 1.35 },
-  { id: 'fox', name: 'Fox Spirit', price: 80, from: 'Naruto', does: 'Run 70% faster with 20% more reach', color: '#e8501b', move: 1.7, size: 1.2 },
-  { id: 'rubber', name: 'Rubber Captain', price: 100, from: 'One Piece', does: 'Your arm stretches to double your reach', color: '#c92a2a', reach: 2 },
-  { id: 'flame', name: 'Flame Slayer', price: 120, from: 'Demon Slayer', does: 'Every shot is a fireball', color: '#b3201a', shot: 'fire' },
-  { id: 'soul', name: 'Soul Reaper', price: 140, from: 'Bleach', does: 'Every shot bends and flies 20% faster', color: '#1d1a16', power: 1.2, shot: 'curve' },
-  { id: 'limitless', name: 'Limitless Sorcerer', price: 200, from: 'Jujutsu Kaisen', does: 'Balls slow right down as they get near you', color: '#4b3fc4', slow: .4 }
-].map(h => ({ move: 1, power: 1, size: 1, reach: 1, slow: 1, shot: '', ...h }));
-const NORMAL = { move: 1, power: 1, size: 1, reach: 1, slow: 1, shot: '' };
-
-const FLOW_HITS = 4;       // hits in one rally before your flow switches on
-const SUMMON = 30, SUMMON5 = 140, REFUND = 10, PITY = 30;   // prices, coins back for a repeat, legendary guaranteed by this many
-const RARITY = {
-  Starter: { odds: 0, color: '#6b6459' }, Common: { odds: 55, color: '#2d7d46' }, Rare: { odds: 28, color: '#1d5fae' },
-  Epic: { odds: 13, color: '#8a35c0' }, Legendary: { odds: 4, color: '#ffc02e', ink: '#1d1a16' }
+/* ---------- Drawings: c = main colour, d = shade ---------- */
+const draw={
+backpack:(c,d)=>`<ellipse cx="205" cy="376" rx="125" ry="11" fill="#0003"/>
+<path d="M165 62c0-46 70-46 70 0" fill="none" stroke="${d}" stroke-width="13"/>
+<path d="M92 190c-30 20-34 120-18 150h40zM308 190c30 20 34 120 18 150h-40z" fill="${d}"/>
+<path d="M90 160C90 85 135 52 200 52s110 33 110 108v178c0 24-14 36-36 36H126c-22 0-36-12-36-36z" fill="${c}"/>
+<path d="M255 64c36 17 55 48 55 96v178c0 24-14 36-36 36h-32c24-90 34-200 13-310z" fill="${d}" opacity=".55"/>
+<path d="M112 176c0-60 30-98 88-98s88 38 88 98" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="7 5" opacity=".75"/>
+<rect x="116" y="222" width="168" height="124" rx="20" fill="${d}"/><rect x="116" y="216" width="168" height="122" rx="20" fill="${c}"/>
+<path d="M132 246h136" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M250 246v26" stroke="#ffc62e" stroke-width="9" stroke-linecap="round"/>
+<rect x="172" y="140" width="56" height="36" rx="6" fill="#fff"/><path d="M184 151h32v5c0 18-32 18-32 0z" fill="${d}"/>`,
+headphones:(c,d)=>`<ellipse cx="200" cy="366" rx="130" ry="10" fill="#0003"/>
+<path d="M88 236C70 20 330 20 312 236" fill="none" stroke="${d}" stroke-width="30"/><path d="M88 230C76 34 324 34 312 230" fill="none" stroke="${c}" stroke-width="17"/>
+<path d="M88 190v50M312 190v50" stroke="#d9dbe2" stroke-width="12"/>
+<rect x="104" y="214" width="46" height="132" rx="22" fill="#33283a"/><rect x="250" y="214" width="46" height="132" rx="22" fill="#33283a"/>
+<rect x="60" y="208" width="66" height="144" rx="32" fill="${c}"/><rect x="274" y="208" width="66" height="144" rx="32" fill="${c}"/>
+<path d="M307 208c44 0 33 40 33 72s8 72-33 72c18-40 18-100 0-144z" fill="${d}"/><path d="M76 244v66" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+<circle cx="307" cy="326" r="5" fill="#fff"/>`,
+bottle:(c,d)=>`<ellipse cx="205" cy="380" rx="82" ry="9" fill="#0003"/>
+<path d="M172 50c0-38 56-38 56 0" fill="none" stroke="#33283a" stroke-width="11"/><rect x="156" y="46" width="88" height="48" rx="10" fill="#33283a"/>
+<path d="M170 56v28M186 56v28M202 56v28M218 56v28" stroke="#64566d" stroke-width="4"/><rect x="164" y="94" width="72" height="12" fill="#d9dbe2"/>
+<path d="M164 106h72c4 22 38 26 38 66v184c0 14-8 22-22 22H148c-14 0-22-8-22-22V172c0-40 34-44 38-66z" fill="${c}"/>
+<path d="M222 106h14c4 22 38 26 38 66v184c0 14-8 22-22 22h-22c12-90 14-180 4-220-4-20-10-30-12-52z" fill="${d}" opacity=".7"/>
+<path d="M146 184v136" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".5"/><path d="M182 232h36v6c0 22-36 22-36 0z" fill="#fff"/>`,
+lamp:(c,d)=>`<path d="M52 214 20 374h210L176 156z" fill="#fff6bf" opacity=".6"/><ellipse cx="262" cy="370" rx="98" ry="10" fill="#0003"/>
+<path d="M264 350 322 206 172 104" fill="none" stroke="#33283a" stroke-width="13" stroke-linejoin="round"/><circle cx="322" cy="206" r="15" fill="${d}"/><circle cx="322" cy="206" r="6" fill="#fff"/>
+<ellipse cx="114" cy="184" rx="69" ry="17" transform="rotate(-25 114 184)" fill="#fffbe0"/>
+<path d="M146 78c34-18 64 26 36 52l-6 26-124 58c-10-66 30-110 94-136z" fill="${c}"/><path d="M182 130l-6 26-124 58-1-13c52-20 98-46 131-71z" fill="${d}"/>
+<path d="M180 366c0-32 166-32 166 0z" fill="${c}"/><path d="M280 342c40 3 66 10 66 24h-54z" fill="${d}"/><circle cx="222" cy="356" r="6" fill="#fff"/>`,
+mug:(c,d)=>`<ellipse cx="185" cy="352" rx="120" ry="11" fill="#0003"/>
+<path d="M268 164c98-18 98 128-8 122" fill="none" stroke="${d}" stroke-width="25"/><path d="M80 116h206l-12 196c-2 24-14 38-38 38H130c-24 0-36-14-38-38z" fill="${c}"/>
+<path d="M232 116h54l-12 196c-2 24-14 38-38 38h-30c22-70 30-160 26-234z" fill="${d}" opacity=".65"/><ellipse cx="183" cy="116" rx="103" ry="25" fill="#fff"/><ellipse cx="183" cy="119" rx="91" ry="18" fill="#6b3a22"/>
+<path d="M87 250c60 20 130 20 190 0l-3 62c-2 24-14 38-38 38H130c-24 0-36-14-38-38z" fill="#fff" opacity=".85"/>
+<path d="M150 76c-18-22 18-32 0-56M206 76c-18-22 18-32 0-56" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/>`,
+umbrella:(c,d)=>`<ellipse cx="205" cy="384" rx="70" ry="7" fill="#0003"/><path d="M200 36v300c0 48-58 48-58 6" fill="none" stroke="#33283a" stroke-width="12" stroke-linecap="round"/><path d="M200 24v24" stroke="#33283a" stroke-width="9" stroke-linecap="round"/>
+<path d="M24 210C30 96 104 42 200 42s170 54 176 168c-24-28-68-28-88 0-22-28-66-28-88 0-22-28-66-28-88 0-20-28-64-28-88 0z" fill="${c}"/>
+<path d="M200 42c96 0 170 54 176 168-24-28-68-28-88 0C284 130 256 74 200 42z" fill="${d}"/><path d="M200 42c-56 32-84 88-88 168 22-28 66-28 88 0 22-28 66-28 88 0-4-80-32-136-88-168z" fill="#fff" opacity=".22"/>`
 };
 
-// Summoned characters. coins = coins earned, rage = awaken bar speed, charge = hits per ability, extra = longer awakening
-const CHARS = [
-  { id: 'rookie', name: 'Rookie', rarity: 'Starter', does: 'No bonus, just heart' },
-  { id: 'haru', name: 'Haru', rarity: 'Common', does: 'Runs 10% faster', move: 1.1, skin: '#f0c09a', hair: '#3d7f4f', style: 'spiky' },
-  { id: 'goro', name: 'Goro', rarity: 'Common', does: '10% more reach', size: 1.1, skin: '#b97a4e', hair: '#2a2320', style: 'topknot' },
-  { id: 'mika', name: 'Mika', rarity: 'Common', does: 'Earns 20% more coins', coins: 1.2, skin: '#f3cba8', hair: '#e88bb5', style: 'buns' },
-  { id: 'ren', name: 'Ren', rarity: 'Rare', does: 'Shots fly 12% faster', power: 1.12, skin: '#e2aa7d', hair: '#c4281f', style: 'spiky', band: '#1d1a16' },
-  { id: 'yuki', name: 'Yuki', rarity: 'Rare', does: 'Racket ability charges in 2 hits', charge: 2, skin: '#f6d8c2', hair: '#a8d4f0', style: 'long' },
-  { id: 'sora', name: 'Sora', rarity: 'Rare', does: 'Shots angle 30% sharper, runs 10% faster', aim: 1.3, move: 1.1, skin: '#8d5a3a', hair: '#e8d9b0', style: 'ponytail' },
-  { id: 'kaze', name: 'Kaze', rarity: 'Epic', does: 'Ninja who runs 30% faster', move: 1.3, skin: '#e6b48c', hair: '#2b3350', style: 'ninja' },
-  { id: 'akari', name: 'Akari', rarity: 'Epic', does: 'Shots fly 18% faster, awakens 50% sooner', power: 1.18, rage: 1.5, skin: '#f3cba8', hair: '#f08a24', style: 'cat' },
-  { id: 'ryujin', name: 'Ryujin', rarity: 'Legendary', does: 'Dragon with 15% more speed, power and reach', move: 1.15, power: 1.15, size: 1.15, skin: '#cfeadf', hair: '#0f8f8a', style: 'dragon' },
-  { id: 'kuro', name: 'Kuro', rarity: 'Legendary', does: 'Awakens twice as fast, for 4 seconds longer', rage: 2, extra: 4, skin: '#e9d5cf', hair: '#f4f1fb', style: 'demon' }
+const red=['Cherry','#e2354f','#a81538'],blue=['Cobalt','#2f62d9','#1c3f9c'],plum=['Plum','#7b3fa0','#532470'],teal=['Teal','#168a8a','#0b5c60'],white=['Chalk','#f3f0ea','#c9c2b8'];
+/* stock: one number per size, in the same order as sizes */
+const P=[
+{id:'backpack',name:'Everyday backpack',kind:'Carry',price:49,colors:[red,blue,plum],sizes:['18 litre','24 litre'],stock:[14,4],add:[0,10],zoom:'105 205 190 150',zname:'Pocket',dim:['30 cm','44 cm'],dimnote:'24 litre: 33 × 48 × 17 cm',
+ blurb:'A light, water-resistant backpack with a padded laptop sleeve and a front pocket you can reach without taking it off.',
+ long:'Built for school, work and one-night trips. The main compartment opens wide, so nothing gets lost at the bottom.',
+ feats:[['Padded laptop sleeve','Raised off the base, so a set-down bag doesn’t knock the laptop.'],['Water-resistant shell','Coated fabric and covered zips handle a rainy walk.'],['Two side pockets','Stretchy enough for a bottle or a folded umbrella.'],['Shaped straps','Foam straps with a chest clip spread the weight.']],
+ specs:[['Material','600D recycled polyester'],['Lining','210D polyester'],['Size','30 × 44 × 15 cm (18 litre)'],['Weight','720 g (18 litre), 810 g (24 litre)'],['Laptop fit','Up to 14 inch, or 16 inch in 24 litre'],['Pockets','1 main, 1 front, 2 side, 1 hidden']],
+ box:['Backpack','Detachable chest clip','Care card'],care:'Wipe with a damp cloth and mild soap. Air dry. Don’t machine wash, bleach or tumble dry.',
+ faq:[['Can I take it on a plane?','Both sizes are within many airlines’ cabin limits, but limits differ, so check yours.'],['Is it fully waterproof?','No. It resists rain, but it shouldn’t be put under water.'],['Which size should I choose?','18 litre suits daily use. Choose 24 litre for a 16 inch laptop or overnight clothes.']]},
+{id:'headphones',name:'Quiet headphones',kind:'Tech',price:89,colors:[blue,red,white],sizes:['One size'],stock:[9],add:[0],zoom:'255 195 100 165',zname:'Ear cup',dim:['17 cm','19 cm'],
+ blurb:'Wireless over-ear headphones with noise cancelling, soft cushions and up to 35 hours of battery.',
+ long:'Turn the noise cancelling on for the bus, or let sound in when you need to hear a friend.',
+ feats:[['Noise cancelling','Lowers steady noise such as fans, engines and traffic.'],['35-hour battery','Ten minutes of charging gives about three hours.'],['Two devices at once','Move from laptop to phone without pairing again.'],['Folds flat','The cups turn inwards to fit the case.']],
+ specs:[['Connection','Bluetooth 5.3, 3.5 mm cable'],['Battery','35 hours, or 28 with noise cancelling'],['Charging','USB-C, 2 hours to full'],['Drivers','40 mm'],['Weight','245 g'],['Microphones','4']],
+ box:['Headphones','USB-C charging cable','3.5 mm audio cable','Carry case'],care:'Wipe cushions with a dry cloth. Keep away from water. Store in the case.',
+ faq:[['Do they work with a cable?','Yes, the 3.5 mm cable works even when the battery is empty.'],['Can I use them for calls?','Yes, there are microphones in both cups.'],['Can I replace the cushions?','Yes, they twist off.']]},
+{id:'bottle',name:'All-day bottle',kind:'Carry',price:19,colors:[teal,red,white],sizes:['500 ml','750 ml'],stock:[22,17],add:[0,5],zoom:'140 5 120 130',zname:'Cap',dim:['7 cm','23 cm'],dimnote:'750 ml: 7.5 × 28 cm',
+ blurb:'A steel bottle with double walls that keeps water cold for 24 hours and tea hot for 12.',
+ long:'The loop cap is easy to carry with one finger, and the wide neck takes ice cubes.',
+ feats:[['Double steel walls','Cold stays cold and the outside stays dry.'],['Leakproof cap','A silicone ring seals it, even upside down in a bag.'],['Wide neck','Fits ice cubes and a cleaning brush.'],['Grippy finish','A powder coat that isn’t slippery when wet.']],
+ specs:[['Material','18/8 stainless steel'],['Cold / hot','24 hours / 12 hours'],['Size','7 × 23 cm (500 ml)'],['Weight','290 g (500 ml), 370 g (750 ml)'],['Cap','BPA-free plastic, silicone ring']],
+ box:['Bottle','Loop cap','Spare silicone ring'],care:'Hand wash with warm soapy water and leave the cap off to dry. Don’t freeze or microwave.',
+ faq:[['Can I put fizzy drinks in it?','It’s best not to: pressure can build up under the cap.'],['Will it fit a car cup holder?','The 500 ml fits most. The 750 ml may be too wide.']]},
+{id:'lamp',name:'Bendy desk lamp',kind:'Home',price:35,colors:[red,teal,white],sizes:['One size'],stock:[3],add:[0],zoom:'35 60 175 165',zname:'Shade',dim:['36 cm','42 cm'],
+ blurb:'A jointed desk lamp with three brightness levels and a warm, glare-free light for reading.',
+ long:'Tilt the shade, bend the arm and touch the base. It stays exactly where you leave it.',
+ feats:[['Two moving joints','Bring the light close or bounce it off a wall.'],['Three levels','Tap the base to change brightness.'],['Deep shade','Keeps the light on the page and out of your eyes.'],['Steady base','A weighted base keeps it from tipping.']],
+ specs:[['Light','LED, 6 W, 480 lumens'],['Colour','Warm white, 3000 K'],['Power','USB-C, 5 V'],['Material','Painted steel'],['Size','36 × 42 cm'],['Weight','1.1 kg']],
+ box:['Lamp','1.5 m USB-C cable','Wall plug'],care:'Unplug and let it cool, then dust with a dry cloth.',
+ faq:[['Can I change the bulb?','The LED is built in, so it isn’t replaceable.'],['Can a power bank run it?','Yes, any 5 V USB power bank of 10 W or more.']]},
+{id:'mug',name:'Dipped mug',kind:'Home',price:12,colors:[plum,teal,red],sizes:['300 ml','420 ml'],stock:[30,0],add:[0,3],zoom:'70 80 230 110',zname:'Rim',dim:['12 cm','9 cm'],dimnote:'420 ml: 13 × 11 cm',
+ blurb:'A stoneware mug with a colour-glazed body, a pale dipped base and a handle big enough for a whole hand.',
+ long:'Thick walls hold the heat and the wide foot stays put on a busy desk.',
+ feats:[['Thick stoneware','Keeps drinks warmer than thin china.'],['Roomy handle','Fits three or four fingers.'],['Dipped base','The glaze line varies a little on each one.'],['Everyday tough','Safe in the microwave and dishwasher.']],
+ specs:[['Material','Glazed stoneware'],['Size','12 × 9 cm with handle (300 ml)'],['Weight','340 g (300 ml), 430 g (420 ml)'],['Microwave','Safe'],['Dishwasher','Safe']],
+ box:['Mug','Recycled card box'],care:'Dishwasher and microwave safe. Avoid sudden changes from very cold to very hot.',
+ faq:[['Are all mugs identical?','The shape is, but the dip line varies slightly.'],['Is the glaze food safe?','Yes, the glaze is lead-free.']]},
+{id:'umbrella',name:'Windproof umbrella',kind:'Carry',price:25,colors:[plum,blue,red],sizes:['Compact','Full length'],stock:[11,6],add:[0,6],zoom:'20 25 360 200',zname:'Canopy',dim:['98 cm','58 cm'],dimnote:'Full length: 112 × 86 cm',
+ blurb:'An eight-rib umbrella that flexes in strong wind and dries quickly after a shake.',
+ long:'Fibreglass ribs bend and spring back. The curved handle hooks on an arm, a chair or a door.',
+ feats:[['Flexible ribs','Fibreglass bends where metal would snap.'],['One-touch opening','Press the button and walk out.'],['Quick-dry canopy','Water beads up and shakes off.'],['Hook handle','Hang it anywhere to dry.']],
+ specs:[['Canopy','190T pongee, water-repellent'],['Ribs','8, fibreglass'],['Open width','98 cm, or 112 cm full length'],['Weight','360 g compact, 480 g full length'],['Opening','Automatic']],
+ box:['Umbrella','Fabric sleeve'],care:'Dry it open before storing. Clean with cold water only.',
+ faq:[['Does it close automatically?','No, it opens automatically and closes by hand.'],['What if it turns inside out?','Close it and open it again. The ribs spring back.']]}
 ];
 
-// Flows: only active once you are in the flow. hitCoins = coins for every hit
-const FLOWS = [
-  { id: 'calm', name: 'Calm Flow', rarity: 'Starter', does: 'Run 10% faster', move: 1.1, colors: ['#6b6459', '#fff'] },
-  { id: 'wind', name: 'Wind Flow', rarity: 'Common', does: 'Run 25% faster', move: 1.25, colors: ['#2d9d63', '#d4f7e0'] },
-  { id: 'stone', name: 'Stone Flow', rarity: 'Common', does: '15% more reach', size: 1.15, colors: ['#7a5536', '#e6cba8'] },
-  { id: 'river', name: 'River Flow', rarity: 'Rare', does: 'Shots angle 40% sharper', aim: 1.4, colors: ['#1577c9', '#bfe8ff'] },
-  { id: 'ember', name: 'Ember Flow', rarity: 'Rare', does: 'Shots fly 15% faster', power: 1.15, colors: ['#d9420f', '#ffd08a'] },
-  { id: 'lotus', name: 'Lotus Flow', rarity: 'Epic', does: 'Earn 2 coins for every hit', hitCoins: 2, colors: ['#d13c86', '#ffd9ea'] },
-  { id: 'thunder', name: 'Thunder Flow', rarity: 'Epic', does: 'Run and shoot 20% faster', move: 1.2, power: 1.2, colors: ['#6a2fd0', '#ffe14d'] },
-  { id: 'dragon', name: 'Dragon Flow', rarity: 'Legendary', does: '25% more reach and shot speed', size: 1.25, power: 1.25, colors: ['#b3121f', '#ffd34d'] },
-  { id: 'void', name: 'Void Flow', rarity: 'Legendary', does: 'Balls near you slow by 35%', slow: .65, colors: ['#14101f', '#b48bff'] }
-];
+/* ---------- Helpers and saved state ---------- */
+const $=s=>document.querySelector(s),find=id=>P.find(p=>p.id===id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const KEY='pocketful-v1';
+let S={bag:[],saved:[],reviews:{},draft:{},ship:'standard'};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+S.bag=S.bag.filter(b=>find(b.id));
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}$('#count').textContent=S.bag.reduce((n,b)=>n+b.q,0)};
+const svg=(p,c=0,box='0 0 400 400',extra='')=>`<svg viewBox="${box}" role="img" aria-label="${p.name}, ${p.colors[c][0]}">${draw[p.id](p.colors[c][1],p.colors[c][2])}${extra}</svg>`;
+const cost=(p,z)=>p.price+p.add[z];
+const inBag=(id,z)=>S.bag.reduce((n,b)=>n+(b.id===id&&b.z===z?b.q:0),0);
+const day=n=>{const d=new Date();while(n){d.setDate(d.getDate()+1);if(d.getDay())n--}return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})};
+const card=p=>`<a class="card" href="#${p.id}"><span>${svg(p)}</span><h3>${p.name}</h3><p>${p.colors.length} colours${p.sizes[1]?`, ${p.sizes.length} sizes`:''}</p><strong>${p.sizes[1]?'From ':''}${money(p.price)}</strong></a>`;
 
-// Pets: point = extra coins for each point you win
-const PETS = [
-  { id: 'hamster', name: 'Hamster', rarity: 'Starter', does: 'Keeps you company', look: { body: '#d9a066', head: '#e6b37a', ears: 'round', tail: 'none', size: .8 } },
-  { id: 'shiba', name: 'Shiba', rarity: 'Common', does: '+2 coins for every point you win', point: 2, look: { body: '#d9772b', head: '#e08a3c', muzzle: '#f6e3c8', ears: 'point', tail: 'curl' } },
-  { id: 'cat', name: 'Tabby cat', rarity: 'Common', does: 'Awaken bar fills 25% faster', rage: 1.25, look: { body: '#8a8580', head: '#96918b', stripes: '#55504b', ears: 'point', tail: 'long' } },
-  { id: 'bunny', name: 'Bunny', rarity: 'Rare', does: 'Run 10% faster', move: 1.1, look: { body: '#f2efea', head: '#f7f4f0', inner: '#f3b9c4', ears: 'long', tail: 'puff' } },
-  { id: 'owl', name: 'Owl', rarity: 'Rare', does: 'Shots angle 25% sharper', aim: 1.25, look: { body: '#8a6440', head: '#a07a52', bird: true } },
-  { id: 'fox', name: 'Fox kit', rarity: 'Epic', does: 'Shots and running 10% faster', power: 1.1, move: 1.1, look: { body: '#d9581b', head: '#e0662a', muzzle: '#fbf3e8', ears: 'fox', tail: 'bushy' } },
-  { id: 'redpanda', name: 'Red panda', rarity: 'Epic', does: 'Earn 30% more coins', coins: 1.3, look: { body: '#a8461c', head: '#bf5a2a', muzzle: '#f7efe6', ears: 'round', tail: 'ring' } },
-  { id: 'dragon', name: 'Baby dragon', rarity: 'Legendary', does: '15% more reach and shot speed', size: 1.15, power: 1.15, look: { body: '#178a78', head: '#1fa08b', ears: 'horns', tail: 'spade', wings: '#0f5f53' } }
-];
-
-const W = 640, H = 760, TOP = 90, L = 70, R = 570, T = 100, B = 660; // court and table
-const ctx = document.getElementById('c').getContext('2d');
-ctx.scale(2, 2);
-ctx.translate(0, TOP);      // room for the player standing behind the table
-
-const players = [
-  { name: 'Black', side: 'Black', left: 'KeyW', right: 'KeyE', hit: 'KeyQ', hitName: 'Q', special: 'KeyS', awaken: 'KeyA', y: 80, dir: 1, color: '#1d1a16', skin: '#8d5a3a', hair: '#15110e', shirt: '#33302c' },
-  { name: 'Red', side: 'Red', left: 'ArrowLeft', right: 'ArrowRight', hit: 'ArrowUp', hitName: '▲', special: 'ArrowDown', awaken: 'Enter', y: 680, dir: -1, color: '#c92a2a', skin: '#eeb88f', hair: '#6b3a1c', shirt: '#c92a2a' }
-];
-const keys = new Set();
-const codes = new Set(players.flatMap(p => [p.left, p.right, p.hit, p.special, p.awaken]));
-const ball = { x: 0, y: 0, vx: 0, vy: 0, y0: 0, curve: 0, fx: '', wob: 0, age: 0 };
-let score = [0, 0], server = 0, state = 'serve', timer = 0, speed = START_SPEED, message = '', paused = false;
-
-// ---- Accounts, saved in this browser ----
-// book = every account, who sits where, and the match score. bank = the two accounts now playing.
-const KEY = 'pingpong-accounts';
-let book = { accounts: [], seats: [], score: [0, 0] };
-let bank = { coins: [0, 0], owned: [[], []], using: ['', ''], heroOwned: [[], []], heroUsing: ['', ''], wins: [0, 0], games: [0, 0],
-  chars: [[], []], char: ['', ''], flows: [[], []], flow: ['', ''], charPulls: [0, 0], flowPulls: [0, 0], charPity: [0, 0], flowPity: [0, 0],
-  pets: [[], []], pet: ['', ''], petPulls: [0, 0], petPity: [0, 0] };
-let canSave = true;
-
-// Builds a valid account from anything: old saves, pasted codes or nothing at all
-function cleanAccount(a, name) {
-  const count = n => Math.min(1e6, Math.max(0, Math.floor(Number(n)) || 0));
-  const items = (list, has) => list.map(k => k.id).filter((id, i) => i === 0 || (Array.isArray(has) && has.includes(id)));
-  const owned = items(RACKETS, a?.owned), heroOwned = items(HEROES, a?.heroOwned), chars = items(CHARS, a?.chars), flows = items(FLOWS, a?.flows), pets = items(PETS, a?.pets);
-  return {
-    id: typeof a?.id === 'string' && a.id ? a.id.slice(0, 40) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-    name: (typeof a?.name === 'string' && a.name.trim().slice(0, 14)) || name,
-    coins: count(a?.coins), owned, using: owned.includes(a?.using) ? a.using : owned[0],
-    heroOwned, heroUsing: heroOwned.includes(a?.heroUsing) ? a.heroUsing : heroOwned[0],
-    wins: count(a?.wins), games: count(a?.games),
-    chars, char: chars.includes(a?.char) ? a.char : chars[0], flows, flow: flows.includes(a?.flow) ? a.flow : flows[0],
-    charPulls: count(a?.charPulls), flowPulls: count(a?.flowPulls), charPity: count(a?.charPity), flowPity: count(a?.flowPity),
-    pets, pet: pets.includes(a?.pet) ? a.pet : pets[0], petPulls: count(a?.petPulls), petPity: count(a?.petPity)
-  };
+/* ---------- Product details page ---------- */
+let V={};
+const views=p=>[['Front','0 0 400 400',''],[p.zname,p.zoom,''],['Size','-10 -10 480 480',`<g stroke="currentColor" stroke-width="3" fill="none"><path d="M40 420h320M40 410v20M360 410v20M412 30v350M402 30h20M402 380h20"/></g><g fill="currentColor" font-size="22" font-weight="700"><text x="200" y="450" text-anchor="middle">${p.dim[0]}</text><text transform="translate(442 205) rotate(-90)" text-anchor="middle">${p.dim[1]}</text></g>`]];
+function detail(p){
+  V={p,c:0,z:0,q:1,v:0};
+  $('#main').innerHTML=`<section class="band field top"><p class="crumb"><a href="#shop">Shop</a> / ${p.kind} / ${p.name}</p>
+  <div class="two"><div><div class="stage" id="stage"></div><div class="thumbs" id="thumbs"></div></div><div class="buy" id="buy"></div></div></section>
+  <nav class="scroll band" aria-label="On this page">${[['about','About'],['specs','Specifications'],['ship','Delivery'],['faq','Questions'],['reviews','Reviews']].map(a=>`<button data-to="${a[0]}">${a[1]}</button>`).join('')}</nav>
+  <section class="band" id="about"><h2>About the ${p.name.toLowerCase()}</h2><p class="lead">${p.long}</p><div class="feats">${p.feats.map(f=>`<div><h3>${f[0]}</h3><p>${f[1]}</p></div>`).join('')}</div></section>
+  <section class="band panel" id="specs"><div class="two top2"><div><h2>Specifications</h2><dl>${p.specs.map(s=>`<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('')}</dl></div>
+  <div><h2>In the box</h2><ul>${p.box.map(b=>`<li>${b}</li>`).join('')}</ul><h2>Care</h2><p>${p.care}</p></div></div></section>
+  <section class="band" id="ship"><h2>Delivery and returns</h2><div class="ship"><div>Standard<b>By ${day(5)}</b>${money(STANDARD)}, or free from ${money(FREE_FROM)}</div><div>Express<b>By ${day(2)}</b>${money(EXPRESS)}</div><div>Returns<b>30 days</b>Send it back unused, in its packaging, for a refund</div></div></section>
+  <section class="band panel" id="faq"><h2>Questions</h2>${p.faq.map((f,i)=>`<details${i?'':' open'}><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}</section>
+  <section class="band" id="reviews"><div class="two top2"><div><h2>Reviews</h2><div id="revlist"></div></div>
+  <form id="revform"><h3>Write a review</h3><label>Your name<input id="rname" required maxlength="40" autocomplete="nickname"></label><label>Rating<select id="rstars">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} star${n>1?'s':''}</option>`).join('')}</select></label><label>Your review<textarea id="rtext" rows="4" required maxlength="800"></textarea></label><button class="go">Post review</button><p class="small">Reviews are kept in this browser only.</p></form></div></section>
+  <section class="band panel"><h2>You might also like</h2><div class="cards">${[...P.filter(x=>x!==p&&x.kind===p.kind),...P.filter(x=>x.kind!==p.kind)].slice(0,3).map(card).join('')}</div></section>`;
+  const d=S.draft[p.id];if(d){$('#rname').value=d.n;$('#rstars').value=d.s;$('#rtext').value=d.t}
+  $('#revform').oninput=()=>{S.draft[p.id]={n:$('#rname').value,s:$('#rstars').value,t:$('#rtext').value};keep()};
+  $('#revform').onsubmit=e=>{e.preventDefault();const n=$('#rname').value.trim(),t=$('#rtext').value.trim();if(!n||!t)return;(S.reviews[p.id]??=[]).unshift({n,s:+$('#rstars').value,t,d:Date.now()});delete S.draft[p.id];keep();e.target.reset();revs()};
+  stage();buy();revs();
 }
+function stage(){const {p,c,v}=V,w=views(p);
+  $('#stage').innerHTML=svg(p,c,w[v][1],w[v][2])+(v===2?`<p class="small" style="text-align:center">${p.sizes[1]?p.sizes[0]+' shown. ':''}${p.dimnote||''}</p>`:'');
+  $('#thumbs').innerHTML=w.map((x,i)=>`<button data-v="${i}" aria-pressed="${i===v}">${svg(p,c,x[1],x[2])}${x[0]}</button>`).join('')}
+function buy(msg=''){const {p,c,z,q}=V,left=p.stock[z]-inBag(p.id,z),r=S.reviews[p.id]||[],s=S.saved.includes(p.id);
+  $('#buy').innerHTML=`<h1>${p.name}</h1><p>${p.blurb}</p><p class="price">${money(cost(p,z))} <small>including tax</small></p>
+  <fieldset><legend>Colour: ${p.colors[c][0]}</legend><div class="row">${p.colors.map((x,i)=>`<button class="sw" data-c="${i}" aria-pressed="${i===c}"><i style="background:${x[1]}"></i>${x[0]}</button>`).join('')}</div></fieldset>
+  ${p.sizes[1]?`<fieldset><legend>Size</legend><div class="row">${p.sizes.map((x,i)=>`<button data-z="${i}" aria-pressed="${i===z}">${x}${p.stock[i]?'':' (sold out)'}</button>`).join('')}</div></fieldset>`:''}
+  <p><strong>${!p.stock[z]?'Sold out in this size':left<1?'All available stock is in your bag':left<6?`Only ${left} left`:'In stock'}</strong>${left>0?`, arrives by ${day(5)}`:''}</p>
+  <div class="row"><div class="qty"><button data-q="-1" aria-label="Fewer" ${q<2?'disabled':''}>−</button><output aria-label="Quantity">${q}</output><button data-q="1" aria-label="More" ${q>=left?'disabled':''}>+</button></div>
+  <button class="go" id="add" ${left<1?'disabled':''}>Add to bag</button><button id="save" aria-pressed="${s}">${s?'Saved':'Save'}</button></div><p id="say" role="status">${msg}</p>`}
+function revs(){const r=S.reviews[V.p.id]||[];
+  $('#revlist').innerHTML=r.length?`<p class="price">${(r.reduce((n,x)=>n+x.s,0)/r.length).toFixed(1)} <small>out of 5, from ${r.length} review${r.length>1?'s':''}</small></p>`+r.map((x,i)=>`<div class="rev"><span class="stars" role="img" aria-label="${+x.s} out of 5">${'★'.repeat(x.s)+'☆'.repeat(5-x.s)}</span><h3>${esc(x.n)}</h3><p>${esc(x.t)}</p><p class="small">${new Date(x.d).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</p><button data-unrev="${i}">Delete</button></div>`).join(''):'<p class="lead">No reviews yet. If you have used it, yours can be the first.</p>'}
 
-function loadBook(saved) {
-  let old;
-  try {
-    saved ??= JSON.parse(localStorage.getItem(KEY));
-    old = JSON.parse(localStorage.getItem('pingpong-bank'));      // coins from before there were accounts
-  } catch { /* start fresh */ }
-  const accounts = Array.isArray(saved?.accounts) ? saved.accounts.map(a => cleanAccount(a, 'Player')) : [];
-  for (let i = accounts.length; i < 2; i++) {
-    const was = saved ? null : old;
-    accounts.push(cleanAccount(was && { coins: was.coins?.[i], owned: was.owned?.[i], using: was.using?.[i], heroOwned: was.heroOwned?.[i], heroUsing: was.heroUsing?.[i] }, ['Haoran', 'Vir'][i]));
-  }
-  for (const a of accounts) if (a.name === 'Player 1') a.name = 'Haoran'; else if (a.name === 'Player 2') a.name = 'Vir';
-  const ids = accounts.map(a => a.id), first = ids.includes(saved?.seats?.[0]) ? saved.seats[0] : ids[0];
-  const second = ids.includes(saved?.seats?.[1]) && saved.seats[1] !== first ? saved.seats[1] : ids.find(id => id !== first);
-  const ok = Array.isArray(saved?.score) && saved.score.length === 2 && saved.score.every(n => Number.isInteger(n) && n >= 0);
-  const st = saved?.stats, fine = st && typeof st === 'object' && Object.keys(freshStats()).every(k => k in st);
-  book = { accounts, seats: [first, second], score: ok ? [...saved.score] : [0, 0], stats: fine && ok ? st : freshStats() };
-  ms = book.stats;
-  sitDown();
-}
+/* ---------- Shop and saved pages ---------- */
+function shop(){
+  $('#main').innerHTML=`<section class="band field hero"><h1>Good things to carry, use and keep</h1><div class="trio">${['headphones','backpack','umbrella'].map(i=>svg(find(i))).join('')}</div></section>
+  <section class="band"><h2>Shop all</h2><div class="tools"><label>Search<input id="find" type="search" placeholder="Try “steel” or “desk”"></label><label>Type<select id="kind"><option value="">Everything</option><option>Carry</option><option>Home</option><option>Tech</option></select></label><label>Sort<select id="sort"><option value="0">Featured</option><option value="1">Price, low to high</option><option value="-1">Price, high to low</option></select></label></div><div class="cards" id="list" aria-live="polite"></div></section>`;
+  const go=()=>{const w=$('#find').value.trim().toLowerCase(),k=$('#kind').value,s=+$('#sort').value;
+    const l=P.filter(p=>(!k||p.kind===k)&&JSON.stringify([p.name,p.kind,p.blurb,p.specs,p.colors]).toLowerCase().includes(w));if(s)l.sort((a,b)=>s*(a.price-b.price));
+    $('#list').innerHTML=l.map(card).join('')||'<p>Nothing matches. Try a shorter word or choose Everything.</p>'};
+  $('.tools').oninput=go;go()}
+function saved(){const l=P.filter(p=>S.saved.includes(p.id));
+  $('#main').innerHTML=`<section class="band"><h1 style="margin-bottom:28px">Saved</h1>${l.length?`<div class="cards">${l.map(card).join('')}</div>`:'<p class="lead">Nothing saved yet. Press Save on a product to find it here.</p><a href="#shop">Browse the shop</a>'}</section>`}
 
-const seated = i => book.accounts.find(a => a.id === book.seats[i]);
-function sitDown() {            // copy the two seated accounts into the game
-  for (const i of [0, 1]) {
-    const a = seated(i);
-    for (const f in bank) bank[f][i] = Array.isArray(a[f]) ? [...a[f]] : a[f];
-    players[i].name = a.name; document.getElementById('n' + i).textContent = a.name;
-  }
-}
+/* ---------- Bag and practice checkout ---------- */
+function bag(done){
+  const sub=S.bag.reduce((n,b)=>n+b.q*cost(find(b.id),b.z),0),ship=S.ship==='express'?EXPRESS:sub>=FREE_FROM?0:STANDARD;
+  $('#bagbody').innerHTML=`<div class="sum"><h2 style="margin:0">${done?'Order complete':'Your bag'}</h2><button data-close>Close</button></div>`+(done?`<p class="lead">Practice order of ${money(done)} placed.</p><p>Nothing was charged and nothing will be sent.</p>`:!S.bag.length?'<p>Your bag is empty.</p>':
+  S.bag.map((b,i)=>{const p=find(b.id);return `<div class="line">${svg(p,b.c)}<div><h3>${p.name}</h3><p class="small">${p.colors[b.c][0]}${p.sizes[1]?', '+p.sizes[b.z]:''}</p><p><strong>${money(b.q*cost(p,b.z))}</strong></p><div class="row"><div class="qty"><button data-bq="${i},-1" aria-label="Fewer">−</button><output>${b.q}</output><button data-bq="${i},1" aria-label="More" ${inBag(b.id,b.z)>=p.stock[b.z]?'disabled':''}>+</button></div><button data-del="${i}">Remove</button></div></div></div>`}).join('')+
+  `<label>Delivery<select id="shipsel"><option value="standard">Standard, by ${day(5)}</option><option value="express"${S.ship==='express'?' selected':''}>Express, by ${day(2)}</option></select></label>
+  <div><p class="sum"><span>Items</span><span>${money(sub)}</span></p><p class="sum"><span>Delivery</span><span>${ship?money(ship):'Free'}</span></p><p class="sum big"><span>Total</span><span>${money(sub+ship)}</span></p></div>
+  ${sub<FREE_FROM?`<p class="small">Add ${money(FREE_FROM-sub)} more for free standard delivery.</p>`:''}<button class="go" data-order="${sub+ship}">Place practice order</button><p class="small">This is a sample shop. No payment is taken.</p>`)}
 
-let cut = null;            // the awakening scene while it plays
-// Stats for the match being played; kept in book so an unfinished match keeps them too
-const freshStats = () => ({ hits: [0, 0], points: [0, 0], aces: [0, 0], fastest: [0, 0], abilities: [0, 0], awakens: [0, 0],
-  table: [0, 0], earned: [0, 0], quarter: [0, 0], rally: 0, best: 0, time: 0 });
-let ms = freshStats();
-const fmtQuarter = n => { const whole = Math.floor(n), part = ['', '¼', '½', '¾'][Math.round((n - whole) * 4) % 4]; return whole || !part ? whole + part : part; };
-let coin = null, coinWait = 2, hitter = 0, pops = [];
-const chosenHero = p => HEROES.find(h => h.id === bank.heroUsing[players.indexOf(p)]);
-const hero = p => p.awake > 0 ? chosenHero(p) : NORMAL;
-const person = p => CHARS.find(c => c.id === bank.char[players.indexOf(p)]) || CHARS[0];
-const myPet = p => PETS.find(k => k.id === bank.pet[players.indexOf(p)]) || PETS[0];
-const myFlow = p => FLOWS.find(f => f.id === bank.flow[players.indexOf(p)]) || FLOWS[0];
-const inFlow = p => p.streak >= FLOW_HITS;
-const charge = p => person(p).charge || CHARGE;
-const awakeTime = p => AWAKE_TIME + (person(p).extra || 0);
-// Multiplies one bonus across the racket, character, awakening and flow
-const CAPS = { move: 2.2, aim: 2.6 };
-const bonus = (p, stat) => Math.min(CAPS[stat] ?? 99, [racket(p), person(p), myPet(p), hero(p), inFlow(p) ? myFlow(p) : {}].reduce((n, o) => n * (o[stat] ?? 1), 1));
-const racket = p => RACKETS.find(k => k.id === bank.using[players.indexOf(p)]);
-
-function showCoins(i) {          // coins, plus the hit coins waiting for the end of the match
-  for (const id of ['m', 'w']) document.getElementById(id + i).textContent = bank.coins[i];
-  if (ms.quarter[i]) { const q = document.createElement('small'); q.textContent = ' +' + fmtQuarter(ms.quarter[i]); document.getElementById('m' + i).append(q); }
-}
-function saveBank() {
-  for (const i of [0, 1]) {
-    const a = seated(i);
-    for (const f in bank) a[f] = Array.isArray(bank[f][i]) ? [...bank[f][i]] : bank[f][i];
-    showCoins(i);
-  }
-  book.stats = ms;
-  try { localStorage.setItem(KEY, JSON.stringify(book)); canSave = true; } catch { canSave = false; }
-}
-
-function earn(i, n, x, y) {
-  n = Math.round(n * (person(players[i]).coins || 1) * (myPet(players[i]).coins || 1));
-  ms.earned[i] += n;
-  bank.coins[i] += n; saveBank();
-  pops.push({ text: '+' + n, x, y, life: 1 });
-}
-
-// ---- Abilities ----
-function clearPowers(p) { p.energy = 0; p.armed = ''; p.giant = p.frozen = p.dash = p.zapped = 0; p.wall = false; }
-function showPower() {
-  const bar = (id, part, full) => {
-    const b = document.getElementById(id);
-    b.style.setProperty('--f', part * 100 + '%'); b.classList.toggle('full', full);
-  };
-  players.forEach((p, i) => {
-    bar('p' + i, p.energy / charge(p), p.energy >= charge(p));
-    bar('a' + i, p.awake > 0 ? p.awake / awakeTime(p) : p.rage / RAGE, !(p.awake > 0) && p.rage >= RAGE);
-  });
-}
-function addRage(p, n) { if (!(p.awake > 0)) p.rage = Math.min(RAGE, p.rage + n * (person(p).rage || 1) * (myPet(p).rage || 1)); }
-function awaken(p) {
-  if (p.rage < RAGE || p.awake > 0 || cut || state === 'over') return;
-  ms.awakens[players.indexOf(p)]++; p.rage = 0; p.awake = awakeTime(p); p.frozen = 0; cut = { p, t: 1.3 }; shake = 10;
-  sound(330); setTimeout(() => sound(495), 110); setTimeout(() => sound(740), 220);
-}
-function say(p, text) { pops.push({ text, x: Math.max(100, Math.min(W - 100, p.x)), y: p.y + p.dir * 70, life: 1.2 }); }
-const batSize = p => Math.min(2.6, bonus(p, 'size') * (p.giant > 0 ? 1.7 : 1));
-
-// Move the ball one small step (also used to predict where it will land)
-function moveBall(b, dt) {
-  b.age = (b.age || 0) + dt;
-  b.vx += (b.curve + (b.wob ? Math.sin(b.age * b.freq + b.phase) * b.wob : 0)) * dt;
-  b.vx = Math.max(-750, Math.min(750, b.vx));
-  b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.x < L && b.vx < 0 || b.x > R && b.vx > 0) { b.vx *= -1; b.curve *= -1; }
-}
-
-function useAbility(p) {
-  if (cut || p.energy < charge(p) || state !== 'play') return;
-  const k = racket(p), rival = players[1 - players.indexOf(p)], incoming = ball.vy * p.dir < 0;
-  if ((k.ability === 'focus' || k.ability === 'dash') && !incoming) return;   // keep the charge for later
-  if (k.ability === 'focus') { ball.vx *= .5; ball.vy *= .5; ball.curve *= .25; }
-  if (k.ability === 'dash') {
-    const b = { ...ball };
-    while ((p.y - b.y) * b.vy > 0) moveBall(b, 1 / 120);
-    p.dashFrom = p.x; p.dash = .35; p.x = Math.max(L, Math.min(R, b.x));
-  }
-  if (k.ability === 'giant') p.giant = 5;
-  if (k.ability === 'freeze') rival.frozen = 3;
-  if (k.ability === 'wall') p.wall = true;
-  if (k.ability === 'zap') { rival.cool = Math.max(rival.cool, .6); rival.zapped = .6; }
-  if (k.ability === 'warp') {
-    if (incoming) return;                                                       // only your own shot can warp
-    sparks(ball.x, ball.y, ['#b45cff', '#16101f'], 12, 200); ball.x = L + R - ball.x; ball.vx *= -1; ball.curve *= -1; sparks(ball.x, ball.y, ['#b45cff', '#ff8a3a'], 12, 200);
-  }
-  if (['curve', 'fire', 'ghost'].includes(k.ability)) p.armed = k.ability;    // used by the next shot
-  p.energy = 0; ms.abilities[players.indexOf(p)]++; say(p, k.title + '!'); sound(760);
-}
-
-function resetBats() { for (const p of players) { clearPowers(p); p.petX ??= p.x ?? W / 2; p.petWalk = p.hop = 0; p.walk = p.streak = p.rage = p.awake = p.fling = 0; p.x = W / 2; p.swing = 0; p.cool = 0; } }
-
-function newGame() {
-  score = [0, 0]; state = 'serve'; paused = false; coin = null; coinWait = 2; cut = null;
-  book.score = [0, 0]; ms = freshStats(); saveBank();
-  resetBats(); startServe();
-}
-
-function startServe() {
-  const total = score[0] + score[1];
-  // Serve swaps every 2 points, or every point once both reach WIN - 1
-  const deuce = score[0] >= WIN - 1 && score[1] >= WIN - 1;
-  server = deuce ? total % 2 : Math.floor(total / 2) % 2;
-  state = 'serve'; speed = START_SPEED; ms.rally = 0; ball.fx = ''; ball.curve = 0; ball.wob = 0;
-  for (const p of players) p.streak = 0;
-  message = `${players[server].name} serves: press ${players[server].hitName}`;
-  showScore();
-}
-
-function showScore() {
-  document.getElementById('s0').textContent = score[0];
-  document.getElementById('s1').textContent = score[1];
-}
-
-function launch(p, vx) {
-  ball.y = p.y + p.dir * 24; ball.y0 = ball.y;
-  ball.vx = vx; ball.vy = p.dir * Math.min(1500, speed * bonus(p, 'power'));
-  hitter = players.indexOf(p);
-  ball.fx = p.armed || hero(p).shot; ball.curve = 0; p.armed = '';
-  if (ball.fx === 'fire') ball.vy = p.dir * Math.min(1500, Math.abs(ball.vy) * 1.45);
-  ball.wob = 0; ball.age = 0;
-  if (ball.fx === 'curve') {                     // random bend, plus a wobble that keeps changing direction
-    const dir = Math.random() < .5 ? -1 : 1;
-    ball.vx = dir * (100 + Math.random() * 220); ball.curve = -dir * (500 + Math.random() * 800);
-    ball.wob = 1100 + Math.random() * 1300; ball.freq = 5 + Math.random() * 7; ball.phase = Math.random() * 7;
-  }
-  state = 'play'; message = '';
-  sound(520);
-  sparks(ball.x, ball.y, ['#fff', racket(p).rubber || p.color], 12, 260);
-  if (ball.fx === 'fire') shake = 7;
-}
-
-function swing(p) {
-  if (cut || p.cool > 0) return;
-  p.swing = SWING; p.cool = COOLDOWN;
-  if (state === 'serve' && players[server] === p) launch(p, moveDir(p) * 130);
-}
-
-function moveDir(p) { return keys.has(p.right) - keys.has(p.left); }
-
-function point(winner) {
-  players[winner].hop = .7;
-  score[winner]++; showScore(); sound(180); shake = 5;
-  sparks(Math.max(L, Math.min(R, ball.x)), ball.y, [players[winner].color, '#fff'], 18, 320);
-  const won = Math.max(...score) >= WIN && Math.abs(score[0] - score[1]) >= 2;
-  ms.points[winner]++;
-  if (ms.rally === 0 && winner === server) ms.aces[winner]++;   // the serve was never returned
-  if (won) {
-    bank.wins[winner]++;
-    for (const i of [0, 1]) { bank.games[i]++; ms.paid = ms.paid || [0, 0]; ms.paid[i] = Math.ceil(ms.quarter[i]); bank.coins[i] += ms.paid[i]; }
-  }
-  book.score = won ? [0, 0] : [...score];
-  earn(winner, POINT_COINS + (myPet(players[winner]).point || 0) + (won ? WIN_COINS : 0), players[winner].x, players[winner].y + players[winner].dir * 70);
-  addRage(players[1 - winner], 2);
-  const [a, b] = score;
-  if (won) {
-    state = 'over'; message = `${players[winner].name} wins ${Math.max(a, b)}–${Math.min(a, b)}!`;
-    lastMatch = { ...JSON.parse(JSON.stringify(ms)), winner, score: [...score], names: players.map(p => p.name) };
-    ms = freshStats(); saveBank();
-    setTimeout(showStats, 1400);
-  } else {
-    state = 'point'; timer = 1.1; message = `Point to ${players[winner].name}`;
-  }
-}
-
-const inMenu = () => dlg.open || acc.open || sum.open || statsBox.open;
-function update(dt) {
-  if (cut) { if ((cut.t -= dt) <= 0) cut = null; return; }    // the match waits for the scene
-  for (const p of players) {
-    p.x = Math.max(L, Math.min(R, p.x + moveDir(p) * MOVE * bonus(p, 'move') * (p.frozen > 0 ? .5 : 1) * dt));
-    for (const t of ['giant', 'frozen', 'dash', 'zapped', ...(state === 'play' ? ['awake'] : [])]) p[t] = Math.max(0, p[t] - dt);
-    p.walk = moveDir(p) ? p.walk + dt * 14 : 0;
-    const petTo = Math.max(40, Math.min(W - 40, p.x - 92 * p.dir)), gap = petTo - p.petX;   // the pet trots after you
-    p.petX += gap * Math.min(1, dt * 5); p.petWalk = Math.abs(gap) > 3 ? p.petWalk + dt * 16 : 0; p.hop = Math.max(0, p.hop - dt);
-    p.swing = Math.max(0, p.swing - dt);
-    p.cool = Math.max(0, p.cool - dt);
-  }
-  for (const o of pops) { o.life -= dt; o.y -= 30 * dt; }
-  pops = pops.filter(o => o.life > 0);
-  if (state === 'play') ms.time += dt;
-  if (state === 'serve') {
-    const p = players[server];
-    ball.x = p.x; ball.y = p.y + p.dir * 24; ball.y0 = ball.y;
-  }
-  if (state === 'play' || state === 'point') {
-    const to = players[ball.vy > 0 ? 1 : 0], near = state === 'play' && Math.abs(ball.y - to.y) < 230;
-    moveBall(ball, dt * (near ? bonus(to, 'slow') : 1));
-  }
-  if (state === 'point' && (timer -= dt) <= 0) startServe();
-  if (state !== 'play') return;
-
-  // A coin appears on the table; whoever hit the ball through it gets it
-  if (!coin && (coinWait -= dt) <= 0) coin = { x: L + 60 + Math.random() * (R - L - 120), y: 210 + Math.random() * 340 };
-  if (coin && Math.hypot(ball.x - coin.x, ball.y - coin.y) < 36) {
-    ms.table[hitter]++; earn(hitter, TABLE_COIN, coin.x, coin.y); sound(1050); sparks(coin.x, coin.y, ['#ffd34d', '#fff0b0'], 16, 200);
-    coin = null; coinWait = 2 + Math.random() * 3;
-  }
-
-  const p = players[ball.vy > 0 ? 1 : 0];       // the player about to receive
-  const dx = ball.x - p.x, reach = REACH_X * batSize(p) * hero(p).reach;
-  if (p.swing > 0 && Math.abs(dx) < reach && Math.abs(ball.y - p.y) < REACH_Y) {
-    speed = Math.min(MAX_SPEED, speed * SPEED_UP);
-    p.swing = Math.min(p.swing, 0.1);
-    p.energy = Math.min(charge(p), p.energy + 1);
-    if (++p.streak === FLOW_HITS) { say(p, myFlow(p).name + '!'); sound(620); }
-    if (inFlow(p) && myFlow(p).hitCoins) earn(players.indexOf(p), myFlow(p).hitCoins, p.x, p.y + p.dir * 110); addRage(p, 1);
-    p.fling = hero(p).reach > 1 ? dx : 0;
-    // Aim: off-centre hits and a moving bat send the ball sideways
-    launch(p, (dx / reach * 240 + moveDir(p) * 110) * bonus(p, 'aim'));
-    const me = players.indexOf(p);
-    ms.hits[me]++; ms.quarter[me] += HIT_COIN; ms.best = Math.max(ms.best, ++ms.rally);
-    ms.fastest[me] = Math.max(ms.fastest[me], Math.abs(ball.vy));
-    saveBank();
-  } else if ((ball.y - p.y) * -p.dir > REACH_Y) {
-    if (p.wall) { p.wall = false; say(p, 'Saved!'); launch(p, (W / 2 - ball.x) * .5); return; }
-    point(p === players[0] ? 1 : 0);
-  }
-}
-
-// Ball height, only for looks: one bounce on the far side
-function height() {
-  if (state === 'serve') return 10;
-  const t = Math.abs(ball.y - ball.y0) / (players[1].y - players[0].y);
-  return t < .72 ? 8 + 34 * Math.sin(Math.PI * t / .72) : 8 + 22 * Math.sin(Math.PI * Math.min(1, (t - .72) / .5));
-}
-
-function box(x, y, w, h, color, c = ctx) { c.fillStyle = color; c.fillRect(x, y, w, h); }
-function disc(x, y, r, color, c = ctx) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-function oval(x, y, rx, ry, color, c = ctx) { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
-function line(points, width, color, c = ctx) {
-  c.strokeStyle = color; c.lineWidth = width; c.lineCap = c.lineJoin = 'round';
-  c.beginPath(); points.forEach(([x, y]) => c.lineTo(x, y)); c.stroke();
-}
-function shape(points, color, c) { c.fillStyle = color; c.beginPath(); points.forEach(([x, y]) => c.lineTo(x, y)); c.fill(); }
-
-const ray = (n, big, small, turn = 0) => Array.from({ length: n * 2 }, (_, i) => {
-  const a = i * Math.PI / n + turn, d = i % 2 ? small : big; return [Math.sin(a) * d, -Math.cos(a) * d];
+/* ---------- Clicks and page changes ---------- */
+const again=(root,sel)=>{const e=root.querySelector(sel);if(e&&!e.disabled)e.focus()};
+document.addEventListener('click',e=>{
+  if(e.target===$('#bag'))return $('#bag').close();
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='openbag'){bag();$('#bag').showModal()}
+  else if('close' in d)$('#bag').close();
+  else if(d.to)$('#'+d.to).scrollIntoView();
+  else if(d.v){V.v=+d.v;stage();again($('#thumbs'),`[data-v="${d.v}"]`)}
+  else if(d.c){V.c=+d.c;stage();buy();again($('#buy'),`[data-c="${d.c}"]`)}
+  else if(d.z){V.z=+d.z;V.q=1;buy();again($('#buy'),`[data-z="${d.z}"]`)}
+  else if(d.q){V.q+=+d.q;buy();again($('#buy'),`[data-q="${d.q}"]`)}
+  else if(b.id==='add'){const {p,c,z,q}=V,x=S.bag.find(i=>i.id===p.id&&i.c===c&&i.z===z);x?x.q+=q:S.bag.push({id:p.id,c,z,q});V.q=1;keep();buy(`Added ${q} to your bag`);again($('#buy'),'#add')}
+  else if(b.id==='save'){const i=S.saved.indexOf(V.p.id);i<0?S.saved.push(V.p.id):S.saved.splice(i,1);keep();buy();again($('#buy'),'#save')}
+  else if(d.unrev){S.reviews[V.p.id].splice(+d.unrev,1);keep();revs()}
+  else if(d.bq||d.del||d.order){
+    if(d.order){S.bag=[]}else if(d.del)S.bag.splice(+d.del,1);
+    else{const [i,n]=d.bq.split(',').map(Number);S.bag[i].q+=n;if(S.bag[i].q<1)S.bag.splice(i,1)}
+    keep();bag(+d.order||0);again($('#bagbody'),d.bq?`[data-bq="${d.bq}"]`:'[data-close]');if($('#buy')){V.q=1;buy()}}
 });
-const ring = (c, rad, width, color) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.arc(0, 0, rad, 0, 7); c.stroke(); };
-
-// behind = sticks out around the blade, front = artwork on the rubber
-const LOOKS = {
-  classic: { front(c) { ring(c, 25, 1.5, '#ffffff40'); line([[-9, 2], [0, -9], [9, 2]], 3, '#ffffffb0', c); line([[-9, 11], [0, 0], [9, 11]], 3, '#ffffff70', c); } },
-  runner: {
-    behind(c) { for (const m of [-1, 1]) shape([[m * 28, -20], [m * 47, -24], [m * 40, -11], [m * 46, -8], [m * 37, 2], [m * 42, 6], [m * 26, 16]], '#ffe14d', c); },
-    front(c) { shape([[7, -27], [-15, 3], [-2, 3], [-8, 23], [15, -7], [2, -7]], '#3f1a75', c); shape([[5, -26], [-15, 1], [-2, 1], [-8, 21], [13, -8], [1, -8]], '#ffe14d', c); }
-  },
-  big: {
-    behind(c) { disc(0, 0, 38, '#222c30', c); },
-    front(c) { ring(c, 25, 2, '#0a6a66'); disc(0, 1, 17, '#fff', c); disc(-9, 8, 10, '#fff', c); disc(10, -6, 10, '#fff', c); disc(1, 0, 9, '#ffb71c', c); disc(-2, -3, 3, '#ffe9a8', c); }
-  },
-  spin: {
-    behind(c) { for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; disc(Math.sin(a) * 33, -Math.cos(a) * 33, 8, i % 2 ? '#ffe3f0' : '#c23b7e', c); } },
-    front(c) { for (let n = 0; n < 4; n++) line(Array.from({ length: 22 }, (_, i) => { const a = n * Math.PI / 2 + i * .085; return [Math.cos(a) * i * 1.25, Math.sin(a) * i * 1.25]; }), 5, '#ffe3f0', c); disc(0, 0, 5, '#fff', c); }
-  },
-  smash: {
-    behind(c) { shape(ray(11, 48, 33), '#e8641b', c); shape(ray(11, 41, 31, .28), '#ffc02e', c); },
-    front(c) {
-      for (const [z, color] of [[1, '#ffc02e'], [.58, '#fff3c4']]) {
-        c.save(); c.translate(0, 18); c.scale(z, z); c.fillStyle = color; c.beginPath(); c.moveTo(0, 0);
-        c.bezierCurveTo(-24, -2, -20, -22, -9, -29); c.bezierCurveTo(-9, -21, -4, -20, -3, -24); c.bezierCurveTo(-2, -34, 2, -38, 6, -42);
-        c.bezierCurveTo(5, -30, 21, -24, 17, -10); c.bezierCurveTo(15, -2, 8, 0, 0, 0); c.fill(); c.restore();
-      }
-    }
-  },
-  frost: {
-    behind(c) { shape(ray(8, 47, 31, .2), '#bdeeff', c); shape(ray(8, 41, 31, .5), '#7fd0f0', c); },
-    front(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); line([[0, 0], [0, -23]], 3, '#fff', c); line([[-6, -20], [0, -13], [6, -20]], 3, '#fff', c); c.restore(); } }
-  },
-  ghost: {
-    behind(c) { for (const [x, y, d] of [[-30, 14, 10], [31, 10, 11], [-33, -8, 8], [30, -14, 9], [-20, -30, 9], [14, -33, 8]]) disc(x, y, d, '#a79fd0', c); },
-    front(c) {
-      c.fillStyle = '#f2efff'; c.beginPath(); c.arc(0, -4, 16, Math.PI, 0); c.lineTo(16, 18); c.lineTo(8, 11); c.lineTo(0, 18); c.lineTo(-8, 11); c.lineTo(-16, 18); c.fill();
-      disc(-6, -5, 3.5, '#2b2545', c); disc(6, -5, 3.5, '#2b2545', c); disc(0, 4, 3, '#2b2545', c);
-    }
-  },
-  bamboo: {
-    behind(c) { for (const m of [-1, 1]) for (const a of [.5, 1.1]) { c.save(); c.rotate(m * a); c.fillStyle = '#6fae3c'; c.beginPath(); c.ellipse(0, -42, 6, 14, 0, 0, 7); c.fill(); c.restore(); } },
-    front(c) { for (const x of [-10, 8]) { box(x - 4, -27, 9, 50, '#c9d98a', c); box(x - 4, -27, 3, 50, '#e8f2b8', c); for (const y of [-12, 4]) box(x - 5, y, 11, 3, '#7f9a3e', c); } }
-  },
-  sakura: {
-    behind(c) { for (let i = 0; i < 7; i++) { const a = i * .9; c.fillStyle = '#ffd3e0'; c.beginPath(); c.ellipse(Math.sin(a) * 38, -Math.cos(a) * 38, 5, 8, a, 0, 7); c.fill(); } },
-    front(c) {
-      for (let i = 0; i < 5; i++) { c.save(); c.rotate(i * Math.PI * 2 / 5); c.fillStyle = '#fff0f5'; c.beginPath(); c.ellipse(0, -11, 8, 12, 0, 0, 7); c.fill(); shape([[-3, -23], [0, -19], [3, -23]], '#f2a7bd', c); c.restore(); }
-      disc(0, 0, 5, '#f5b83d', c); for (let i = 0; i < 5; i++) disc(Math.sin(i * 1.26) * 7, -Math.cos(i * 1.26) * 7, 1.5, '#c2185b', c);
-    }
-  },
-  storm: {
-    behind(c) { for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * 1.05); line([[0, -34], [5, -40], [-2, -44], [4, -52]], 3.5, '#ffe14d', c); c.restore(); } },
-    front(c) { for (const [x, y, d] of [[-10, -6, 10], [3, -10, 12], [13, -3, 8], [0, -1, 11]]) disc(x, y, d, '#c9cde8', c); shape([[3, -2], [-6, 12], [0, 12], [-4, 24], [9, 6], [3, 6], [7, -2]], '#ffe14d', c); }
-  },
-  void: {
-    behind(c) { c.save(); c.rotate(-.35); c.strokeStyle = '#ff8a3a'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, 46, 12, 0, 0, 7); c.stroke(); c.restore(); },
-    front(c) { const g = c.createRadialGradient(0, 0, 4, 0, 0, 26); g.addColorStop(0, '#000'); g.addColorStop(.55, '#2a1650'); g.addColorStop(.8, '#b45cff'); g.addColorStop(1, '#16101f'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.save(); c.rotate(-.35); c.strokeStyle = '#ffc07a'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, 0, 30, 7, 0, Math.PI, 7.3); c.stroke(); c.restore(); }
-  },
-  diamond: {
-    behind(c) { shape(ray(4, 50, 8), '#ffffff', c); shape(ray(4, 40, 6, Math.PI / 4), '#d8f4ff', c); },
-    front(c) { shape([[-17, -8], [-9, -18], [9, -18], [17, -8], [0, 18]], '#e8fbff', c); shape([[-17, -8], [17, -8], [0, 18]], '#b4e8f7', c); shape([[-9, -18], [0, -8], [9, -18]], '#ffffff', c); line([[-9, -8], [0, 18], [9, -8]], 1.5, '#7cc4dd', c); }
-  },
-  ocean: {
-    behind(c) { for (let i = 0; i < 8; i++) { const a = i * .8 + .3; c.fillStyle = '#9fdcf5'; c.beginPath(); c.ellipse(Math.sin(a) * 39, -Math.cos(a) * 39, 4, 6, a, 0, 7); c.fill(); } },
-    front(c) { for (const [y, color] of [[-10, '#bfe9fb'], [2, '#ffffff'], [14, '#7fcbec']]) line([[-24, y], [-14, y - 7], [-4, y], [6, y - 7], [16, y], [24, y - 5]], 4, color, c); }
-  },
-  neon: {
-    behind(c) { ring(c, 41, 3, '#3ff3ff'); },
-    front(c) { ring(c, 22, 4, '#ff3fae'); ring(c, 22, 1.5, '#ffd2ec'); ring(c, 12, 4, '#3ff3ff'); ring(c, 12, 1.5, '#d8fdff'); disc(0, 0, 3.5, '#fff', c); }
-  },
-  lava: {
-    behind(c) { shape(ray(12, 46, 34), '#ff6a1f', c); shape(ray(12, 40, 33, .26), '#ffb12e', c); },
-    front(c) { for (const p of [[[-20, -12], [-6, -4], [-10, 10], [4, 20]], [[18, -16], [6, -2], [14, 10]], [[-4, -24], [-6, -4]]]) { line(p, 5, '#ff6a1f', c); line(p, 2, '#ffe08a', c); } }
-  },
-  gold: {
-    behind(c) { shape(ray(16, 42, 36), '#fff0b0', c); },
-    front(c) {
-      ring(c, 27, 1.5, '#fff0b0'); shape([[-18, 12], [-21, -10], [-9, 0], [0, -19], [9, 0], [21, -10], [18, 12]], '#8f1d2c', c);
-      shape([[-18, 9], [-21, -13], [-9, -3], [0, -22], [9, -3], [21, -13], [18, 9]], '#fff6d0', c);
-      disc(0, 3, 3.5, '#c92a2a', c); disc(-10, 4, 2.5, '#1d5fae', c); disc(10, 4, 2.5, '#1d5fae', c);
-    }
-  }
-};
-
-// Paddle outline: round at the top, narrowing into the handle
-function blade(c, rad, color) {
-  c.fillStyle = color; c.beginPath(); c.arc(0, 0, rad, Math.PI * .8, Math.PI * 2.2);
-  c.quadraticCurveTo(rad * .55, rad * .95, 9, rad + 5); c.lineTo(-9, rad + 5);
-  c.quadraticCurveTo(-rad * .55, rad * .95, -rad * .81, rad * .59); c.fill();
-}
-
-// Draws a racket centred on 0,0 with its handle pointing down
-function drawRacket(c, k, color, size = k.size) {
-  const look = LOOKS[k.id], [wrap, band] = k.grip;
-  shape([[-7, 28], [7, 28], [7, 50], [10, 67], [-10, 67], [-7, 50]], wrap, c);       // flared handle
-  for (let y = 40; y < 64; y += 7) line([[-6, y + 2], [6, y - 2]], 2.5, band, c);
-  c.save(); c.scale(size, size);
-  look.behind?.(c);
-  blade(c, 35, k.id === 'gold' ? '#fff0b0' : '#e6b878');
-  const g = c.createLinearGradient(-24, -28, 24, 28), base = k.rubber || color;
-  g.addColorStop(0, '#ffffff4d'); g.addColorStop(.5, '#ffffff00'); g.addColorStop(1, '#00000047');
-  c.save(); c.beginPath(); c.rect(-40, -40, 80, 66); c.clip();                       // rubber stops above the handle
-  blade(c, 32, base); blade(c, 32, g); c.restore();
-  look.front(c);
-  box(-18, 25, 36, 2.5, '#00000040', c);
-  c.restore();
-}
-
-// ---- Awakened looks. 0,0 is the middle of the head, facing up ----
-function heroAura(c, id, t) {
-  const beat = 4 * Math.sin(t * 9);
-  if (id === 'golden') {
-    shape(ray(13, 84 + beat, 56, t * .7), '#ff9a1f', c); shape(ray(13, 70 - beat, 50, t * .7), '#ffe14d', c); disc(0, 0, 48, '#fffbd6', c);
-    for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * 2.1 + Math.floor(t * 8)); line([[0, -50], [7, -60], [-3, -66], [5, -80]], 3, '#5fc8ff', c); c.restore(); }
-  }
-  if (id === 'fox') {
-    for (let i = 0; i < 9; i++) {
-      const a = (i - 4) * .3, w = Math.sin(t * 5 + i) * 8, at = d => [Math.sin(a) * d + w * d / 90, Math.cos(a) * d];
-      line([at(20), at(60), at(88)], 15, '#d93a12', c); line([at(20), at(60), at(84)], 8, '#ffa03a', c);
-    }
-    oval(0, 0, 56 + beat, 40 + beat, '#d93a12', c); oval(0, 0, 49, 34, '#ffa03a', c);
-  }
-  if (id === 'rubber') for (const [d, n, size, color] of [[50, 11, 19, '#e3d3ee'], [43, 11, 18, '#fff']]) {
-    for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n + t; disc(Math.sin(a) * d, Math.cos(a) * d * .8, size + beat * .5, color, c); }
-  }
-  if (id === 'flame') {
-    shape(ray(11, 80 + beat, 46, -t), '#b3201a', c); shape(ray(11, 68 - beat, 42, t), '#f0641e', c); shape(ray(9, 56, 38, -t * 1.5), '#ffc02e', c);
-  }
-  if (id === 'soul') {
-    shape(ray(10, 84 + beat, 44, t * .9), '#a3101c', c); shape(ray(10, 75 + beat, 42, t * .9), '#1d1a16', c);
-    for (let i = 0; i < 2; i++) { c.save(); c.rotate(t * 2 + i * 3.1); c.beginPath(); c.arc(0, 0, 60, 0, 1.2); c.strokeStyle = '#e0263a'; c.lineWidth = 4; c.stroke(); c.restore(); }
-  }
-  if (id === 'limitless') {
-    disc(0, 0, 66 + beat, '#4b3fc4', c); disc(0, 0, 55, '#6a7bf0', c); disc(0, 0, 43, '#a9d8ff', c);
-    disc(Math.cos(t * 3) * 64, Math.sin(t * 3) * 64, 11, '#e0263a', c); disc(-Math.cos(t * 3) * 64, -Math.sin(t * 3) * 64, 11, '#1f8fff', c);
-  }
-}
-
-function heroHead(c, id) {
-  if (id === 'golden') { shape(ray(9, 35, 19, .2), '#f0b400', c); shape(ray(9, 29, 15, .2), '#ffe14d', c); shape(ray(6, 16, 8), '#fff8c4', c); }
-  if (id === 'fox') {
-    for (const m of [-1, 1]) { shape([[m * 5, -15], [m * 20, -34], [m * 21, -6]], '#d93a12', c); shape([[m * 10, -16], [m * 18, -27], [m * 18, -10]], '#ffd9a0', c); }
-    shape(ray(10, 26, 17, .1), '#f2b81c', c); disc(0, 1, 15, '#ffd640', c);
-    line([[-16, -9], [16, -9]], 7, '#22304f', c); line([[-7, -10], [7, -10]], 6, '#cfd8e3', c);
-  }
-  if (id === 'rubber') {
-    for (let i = 0; i < 9; i++) disc(Math.sin(i * .7) * 19, -Math.cos(i * .7) * 19, 8, '#fff', c);
-    disc(0, 2, 23, '#c99a35', c); disc(0, 2, 21, '#f3d271', c); ring(c, 17, 1.5, '#d9b04a');
-    disc(0, 2, 14, '#c92a2a', c); disc(0, 1, 11.5, '#f8de8c', c);
-  }
-  if (id === 'flame') {
-    shape(ray(9, 25, 16, .15), '#4a0d18', c); disc(0, 1, 15, '#7d1626', c); shape(ray(5, 13, 6), '#a3283a', c);
-    for (const m of [-1, 1]) { box(m * 21 - 3, -6, 6, 11, '#fff', c); disc(m * 21, -1, 2.2, '#d9201a', c); }
-    line([[-10, -14], [-3, -11]], 4, '#e0262a', c);
-  }
-  if (id === 'soul') {
-    shape(ray(9, 30, 17, .1), '#d96a12', c); shape(ray(9, 23, 13, .1), '#ff9a2e', c);
-    c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(0, 0, 20, Math.PI * 1.08, Math.PI * 1.62); c.lineTo(3, -7); c.lineTo(-11, -2); c.fill();
-    line([[-15, -10], [-9, -5]], 2.5, '#c21726', c); line([[-9, -16], [-4, -8]], 2.5, '#c21726', c);
-  }
-  if (id === 'limitless') {
-    shape(ray(11, 29, 18, .1), '#cfdcf5', c); shape(ray(11, 24, 13, .1), '#fff', c); line([[-15, -11], [0, -15], [15, -11]], 8, '#14131f', c);
-  }
-}
-
-// Head and shoulders with the aura, for the shop and the awakening scene
-function drawHero(c, id, t, skin = '#eeb88f', shirt = '#33302c') {
-  heroAura(c, id, t);
-  orb(c, 0, 4, 40, 19, shirt); oval(0, 13, 28, 4, '#ffffff30', c);
-  orb(c, 0, -17, 5, 5, skin); orb(c, -18, 0, 5, 5, skin); orb(c, 18, 0, 5, 5, skin); orb(c, 0, 0, 18, 18, skin);
-  heroHead(c, id);
-}
-
-function drawCut() {
-  const h = chosenHero(cut.p), t = performance.now() / 1000, enter = Math.min(1, (1.3 - cut.t) / .18), leave = Math.min(1, cut.t / .18);
-  const side = cut.p.dir, mid = H / 2;
-  ctx.save();
-  ctx.globalAlpha = Math.min(enter, leave); box(0, -TOP, W, H + TOP * 2, '#1d1a16a0');
-  ctx.translate(-side * W * (1 - enter) + side * W * (1 - leave), 0);
-  shape([[-W, mid - 72], [W * 2, mid - 132], [W * 2, mid + 72], [-W, mid + 132]], '#fff', ctx);
-  shape([[-W, mid - 60], [W * 2, mid - 120], [W * 2, mid + 60], [-W, mid + 120]], h.color, ctx);
-  for (let i = 0; i < 12; i++) { const x = (i * 173 + t * 1500 * side) % 900, y = mid - 66 + i * 12; box((x + 900) % 900 - 130, y, 150, 3, '#ffffff45'); }
-  ctx.save(); ctx.translate(125, mid + 4); ctx.scale(1.35, 1.35); drawHero(ctx, h.id, t, person(cut.p).skin || cut.p.skin, cut.p.shirt); ctx.restore();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d1a16'; ctx.lineWidth = 8; ctx.lineJoin = 'round';
-  for (const [text, size, y] of [[cut.p.name + ' awakens', 24, -28], [h.name, 38, 10]]) {
-    ctx.font = `800 ${size}px Rubik, system-ui, sans-serif`; ctx.strokeText(text, 246, mid + y, 378); ctx.fillText(text, 246, mid + y, 378);
-  }
-  ctx.restore();
-}
-
-// ---- Shading: every round thing is lit from the top left ----
-function tint(hex, amount) {
-  const n = parseInt(hex.slice(1, 7), 16), to = amount > 0 ? 255 : 0, a = Math.abs(amount);
-  return '#' + [16, 8, 0].map(b => Math.round(((n >> b) & 255) * (1 - a) + to * a).toString(16).padStart(2, '0')).join('');
-}
-function orb(c, x, y, rx, ry, color, light = 1) {
-  const g = c.createRadialGradient(x - rx * .35 * light, y - ry * .4 * light, 0, x, y, Math.max(rx, ry) * 1.1);
-  g.addColorStop(0, tint(color, .3)); g.addColorStop(.5, color); g.addColorStop(1, tint(color, -.38));
-  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
-}
-function softShadow(c, x, y, rx, ry, a = .3) {
-  c.save(); c.translate(x, y); c.scale(1, ry / rx);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
-  g.addColorStop(0, `rgba(45,22,5,${a})`); g.addColorStop(.6, `rgba(45,22,5,${a * .55})`); g.addColorStop(1, 'rgba(45,22,5,0)');
-  c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore();
-}
-function limb(c, points, width, color) {          // a rounded limb with a lit ridge
-  line(points, width, tint(color, -.28), c); line(points, width * .72, color, c); line(points, width * .26, tint(color, .22), c);
-}
-
-// ---- Pets, seen from above facing up ----
-function drawPet(c, k, t, walk = 0, light = 1) {
-  const o = k.look, z = o.size || 1, step = Math.sin(walk) * 4;
-  c.save(); c.scale(z, z);
-  if (o.bird) {
-    for (const m of [-1, 1]) { c.save(); c.translate(m * 13, 4); c.rotate(m * (.25 + Math.sin(t * 3) * .05)); orb(c, 0, 0, 8, 17, tint(o.body, -.15), light);
-      for (const y of [-6, 1, 8]) line([[-4, y], [4, y + 3]], 1.5, tint(o.body, -.4), c); c.restore(); }
-    orb(c, 0, 3, 15, 18, o.body, light);
-    orb(c, 0, -9, 14, 13, o.head, light);
-    for (const m of [-1, 1]) { disc(m * 6, -11, 6, '#f4e6c8', c); disc(m * 6, -11, 4, '#f2a51c', c); disc(m * 6, -11, 2.2, '#14100c', c); disc(m * 6 - 1, -12, .9, '#fff', c); shape([[m * 6, -21], [m * 13, -25], [m * 11, -17]], tint(o.head, -.3), c); }
-    shape([[-2.5, -6], [2.5, -6], [0, -1]], '#e0a43a', c);
-    c.restore(); return;
-  }
-  for (const [x, y, p] of [[-9, -6, 1], [9, -6, -1], [-9, 14, -1], [9, 14, 1]]) orb(c, x, y + step * p, 4.5, 6, tint(o.body, -.2), light);   // legs
-  const tail = { curl: () => { line([[0, 18], [7, 24], [2, 29], [-3, 25]], 7, o.body, c); line([[1, 20], [6, 24], [2, 27]], 3, o.muzzle, c); },
-    long: () => { limb(c, [[0, 18], [Math.sin(t * 3) * 8, 32], [Math.sin(t * 3 + 1) * 12, 44]], 6, o.body); },
-    puff: () => orb(c, 0, 21, 6, 6, '#ffffff', light),
-    bushy: () => { const w = Math.sin(t * 2.5) * 6; orb(c, w * .5, 28, 8, 14, o.body, light); orb(c, w, 39, 5, 5, '#fbf3e8', light); },
-    ring: () => { const w = Math.sin(t * 2.5) * 5; for (let i = 0; i < 5; i++) orb(c, w * i / 5, 22 + i * 6, 7 - i * .3, 4.5, i % 2 ? '#5a2410' : o.body, light); },
-    spade: () => { const w = Math.sin(t * 3) * 7; limb(c, [[0, 16], [w, 30], [-w * .5, 42]], 6, o.body); shape([[-w * .5, 38], [-w * .5 - 7, 46], [-w * .5, 52], [-w * .5 + 7, 46]], o.wings, c); }
-  }[o.tail];
-  tail?.();
-  if (o.wings) for (const m of [-1, 1]) {
-    const f = Math.sin(t * 9) * 4;
-    shape([[m * 6, -2], [m * (30 + f), -14], [m * (26 + f), 2], [m * (32 + f), 10], [m * 10, 10]], o.wings, c);
-    line([[m * 6, -2], [m * (30 + f), -14]], 2, tint(o.wings, .3), c);
-  }
-  orb(c, 0, 4, 12.5, 17, o.body, light);
-  if (o.stripes) for (const y of [-4, 3, 10]) line([[-9, y], [-3, y + 2], [3, y + 2], [9, y]], 2.5, o.stripes, c);
-  const ear = {
-    point: m => { shape([[m * 3, -21], [m * 11, -31], [m * 11, -16]], o.head, c); shape([[m * 6, -21], [m * 10, -27], [m * 10, -18]], tint(o.head, -.3), c); },
-    fox: m => { shape([[m * 3, -21], [m * 13, -34], [m * 12, -16]], o.head, c); shape([[m * 10, -29], [m * 13, -34], [m * 12, -27]], '#2a1a12', c); },
-    round: m => { orb(c, m * 9, -24, 5, 5, o.head, light); disc(m * 9, -24, 2.5, tint(o.head, -.35), c); },
-    long: m => { c.save(); c.translate(m * 5, -24); c.rotate(m * .25); orb(c, 0, -10, 4.5, 13, o.head, light); orb(c, 0, -10, 2, 9, o.inner, light); c.restore(); },
-    horns: m => line([[m * 5, -22], [m * 9, -31], [m * 7, -37]], 3.5, '#e8d9a8', c)
-  }[o.ears];
-  for (const m of [-1, 1]) ear?.(m);
-  orb(c, 0, -17, 10.5, 10, o.head, light);
-  if (o.muzzle) orb(c, 0, -24, 5.5, 5, o.muzzle, light);
-  disc(0, -27.5, 2.2, '#1d1410', c);
-  for (const m of [-1, 1]) { disc(m * 5, -20, 2.2, '#16100c', c); disc(m * 5 - .7, -20.7, .8, '#fff', c); }
-  c.restore();
-}
-
-function drawPetAt(p) {
-  const hop = Math.sin(Math.min(1, p.hop / .7) * Math.PI * 2) * 10 * Math.min(1, p.hop * 3), y = p.y - p.dir * 112;
-  softShadow(ctx, p.petX + 6, y + 9, 36 - Math.abs(hop), 30 - Math.abs(hop) * .6, .35);
-  ctx.save(); ctx.translate(p.petX, y - Math.abs(hop)); if (p.dir > 0) ctx.rotate(Math.PI);
-  ctx.scale(1.45, 1.45); drawPet(ctx, myPet(p), performance.now() / 1000, p.petWalk, p.dir > 0 ? -1 : 1);
-  ctx.restore();
-}
-
-// ---- Character heads and flow swirls ----
-function charHead(c, who, hair) {
-  const st = who.style, dark = '#0000002e';
-  if (st === 'long') { oval(0, 14, 21, 25, hair, c); oval(0, 20, 13, 17, dark, c); }
-  if (st === 'ponytail') { line([[0, 10], [5, 26], [-3, 40]], 11, hair, c); disc(0, 17, 5, '#1577c9', c); }
-  if (st === 'buns') for (const m of [-1, 1]) { disc(m * 17, 9, 10, hair, c); disc(m * 17, 9, 5, dark, c); }
-  if (st === 'ninja') for (const m of [-1, 1]) line([[0, 14], [m * 8, 28], [m * 5 + 4, 42]], 5, '#c92a2a', c);
-  if (st === 'cat') for (const m of [-1, 1]) { shape([[m * 4, -14], [m * 19, -31], [m * 20, -4]], hair, c); shape([[m * 9, -14], [m * 17, -25], [m * 17, -8]], '#ffd9ea', c); }
-  if (st === 'dragon') for (const m of [-1, 1]) { line([[m * 9, -8], [m * 19, -22], [m * 16, -36]], 7, '#c99a35', c); line([[m * 9, -8], [m * 19, -22], [m * 16, -36]], 3, '#fff0b0', c); }
-  if (st === 'demon') for (const m of [-1, 1]) { line([[m * 12, -6], [m * 25, -12], [m * 27, -28]], 8, '#1d1a16', c); line([[m * 25, -14], [m * 27, -28]], 4, '#c92a2a', c); }
-  if (st === 'spiky' || st === 'cat' || st === 'demon') shape(ray(9, 27, 17, .15), hair, c);
-  if (st === 'dragon') { shape(ray(7, 28, 16, .2), hair, c); for (const y of [2, 14, 26]) shape([[-6, y + 5], [0, y - 7], [6, y + 5]], '#7fe0c8', c); }
-  orb(c, 0, 4, 18, 16, hair);
-  if (st === 'topknot') { disc(0, 8, 9, dark, c); disc(0, 7, 8, hair, c); line([[-5, 12], [5, 12]], 3, '#fff', c); }
-  if (st === 'ninja') { line([[-16, -5], [16, -5]], 8, '#c92a2a', c); line([[-6, -6], [6, -6]], 6, '#cfd8e3', c); }
-  else if (!st || who.band) line([[-16, -3], [16, -3]], 5, who.band || '#fff', c);
-  oval(-5, 7, 7, 4, '#ffffff40', c);
-}
-
-function drawFlow(c, f, t) {
-  const [deep, light] = f.colors;
-  c.save(); c.lineCap = 'round';
-  for (let i = 0; i < 3; i++) for (const [color, width] of [[deep, 13], [light, 5]]) {
-    c.beginPath(); c.arc(0, 0, 58 + i * 7, t * 2.6 + i * 2.1, t * 2.6 + i * 2.1 + 1.5); c.strokeStyle = color; c.lineWidth = width - i * 1.5; c.stroke();
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = -t * 1.8 + i * 1.05, d = 48 + 24 * ((t * .8 + i * .37) % 1);
-    disc(Math.cos(a) * d, Math.sin(a) * d, 5, deep, c); disc(Math.cos(a) * d, Math.sin(a) * d, 2.5, light, c);
-  }
-  c.restore();
-}
-
-function drawChar(c, who, shirt) {
-  const skin = who.skin || '#eeb88f';
-  orb(c, 0, 4, 40, 19, shirt); oval(0, 13, 28, 4, '#ffffff30', c);
-  orb(c, 0, -17, 5, 5, skin); orb(c, -18, 1, 5, 5, skin); orb(c, 18, 1, 5, 5, skin); orb(c, 0, 0, 18, 18, skin);
-  charHead(c, who, who.hair || '#6b3a1c');
-}
-
-// The player, seen from above, gripping the racket
-function drawPlayer(p) {
-  const s = Math.sin(p.swing / SWING * Math.PI), a = -.45 * s, k = racket(p), size = batSize(p);
-  const awake = p.awake > 0 && chosenHero(p), fx = (p.fling || 0) * s * -p.dir;   // fx: rubber arm stretch
-  const hand = [fx - Math.sin(a) * 52, Math.cos(a) * 52 - 22 * s];
-  const who = person(p), skin = who.skin || p.skin;
-  const step = Math.sin(p.walk) * 9, bx = -26, by = 94;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  if (p.dir > 0) ctx.rotate(Math.PI);            // top player faces down the table
-  const sh = p.dir > 0 ? -1 : 1;                 // keep every shadow falling down-right
-  if (inFlow(p)) { ctx.save(); ctx.translate(bx, by); drawFlow(ctx, myFlow(p), performance.now() / 1000); ctx.restore(); }
-  if (awake) {
-    ctx.save(); ctx.translate(bx, by - 4);
-    if (p.awake < 2 && state === 'play') ctx.globalAlpha = .55 + .45 * Math.sin(performance.now() / 60);   // flickers when nearly over
-    heroAura(ctx, awake.id, performance.now() / 1000); ctx.restore();
-  }
-  softShadow(ctx, bx + 10 * sh, by + 12 * sh, 58, 32, .4);
-  softShadow(ctx, fx + 10 * sh, -22 * s + 14 * sh, 42 * size, 42 * size, .3);
-  if (p.energy >= charge(p) || p.armed) {                                          // glow when charged
-    const pulse = 4 + 3 * Math.sin(performance.now() / 130);
-    disc(fx, -22 * s, 40 * size + pulse, p.armed ? '#ff6a1f99' : '#fff6b8a0');
-  }
-
-  for (const m of [-1, 1]) { orb(ctx, bx + m * 15 + step, by - 9, 9.5, 15, '#e9e9ec', sh); oval(bx + m * 15 + step, by - 18, 5, 4, p.color); }
-  limb(ctx, [[bx - 30, by], [bx - 38, by - 24], [bx - 24, by - 38]], 13, skin);   // free arm
-  limb(ctx, [[bx - 30, by], [bx - 36, by - 14]], 18, p.shirt);
-  limb(ctx, [[bx + 30, by], [bx + 42, by - 18], hand], 13, skin);                 // racket arm
-  limb(ctx, [[bx + 30, by], [bx + 39, by - 12]], 18, p.shirt);
-  orb(ctx, bx, by, 41, 20, p.shirt, sh);
-  line([[bx - 12, by - 17], [bx, by - 12], [bx + 12, by - 17]], 3, tint(p.shirt, .25));   // collar
-
-  ctx.save(); ctx.translate(fx, -22 * s); ctx.rotate(a); drawRacket(ctx, k, p.color, size); ctx.restore();
-  for (const i of [-5, 1, 7]) line([[hand[0] - 7, hand[1] + i], [hand[0] + 7, hand[1] + i]], 5, skin);
-
-  orb(ctx, bx, by - 21, 5, 5, skin, sh);                                      // nose, ears, head
-  orb(ctx, bx - 18, by - 3, 5, 5, skin, sh); orb(ctx, bx + 18, by - 3, 5, 5, skin, sh);
-  orb(ctx, bx, by - 4, 18, 18, skin, sh);
-  if (awake) { ctx.save(); ctx.translate(bx, by - 4); heroHead(ctx, awake.id); ctx.restore(); } else {
-    ctx.save(); ctx.translate(bx, by - 4); charHead(ctx, who, who.hair || p.hair); ctx.restore();
-  }
-  if (p.zapped > 0) for (let i = 0; i < 4; i++) {                              // crackling shock
-    const a = i * 1.6 + performance.now() / 50;
-    line([[bx + Math.cos(a) * 20, by + Math.sin(a) * 14], [bx + Math.cos(a) * 34, by + Math.sin(a) * 26 - 6], [bx + Math.cos(a) * 46, by + Math.sin(a) * 34]], 3.5, '#ffe14d');
-  }
-  if (p.frozen > 0) {                                                           // block of ice
-    ctx.fillStyle = '#9fe4ff8c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(bx - 50, by - 42, 100, 72, 12); ctx.fill(); ctx.stroke();
-    line([[bx - 38, by - 18], [bx - 24, by - 32]], 4, '#ffffffd0');
-  }
-  ctx.restore();
-}
-
-function drawCoin(x, y) {
-  const w = .35 + .65 * Math.abs(Math.cos(performance.now() / 450));
-  softShadow(ctx, x + 6, y + 8, 20 * w + 4, 20, .4);
-  orb(ctx, x, y, 17 * w, 17, '#b37a0a'); orb(ctx, x, y, 13.5 * w, 13.5, '#f5c542'); oval(x - 3 * w, y - 4, 4 * w, 6, '#fff6c8b0');
-}
-
-// ---- Sparks and screen shake ----
-let parts = [], shake = 0;
-function sparks(x, y, colors, n, power) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * 7, v = power * (.3 + Math.random() * .7);
-    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .35 + Math.random() * .35, color: colors[i % colors.length], size: 2 + Math.random() * 3 });
-  }
-}
-function updateFx(dt) {
-  for (const o of parts) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= .9; o.vy *= .9; o.life -= dt; }
-  parts = parts.filter(o => o.life > 0);
-  shake = Math.max(0, shake - dt * 30);
-}
-
-// ---- The arena: floor, boards, table and net, drawn once into a hidden canvas ----
-const arena = document.createElement('canvas');
-arena.width = W * 2; arena.height = (H + TOP * 2) * 2;
-function buildArena() {
-  const c = arena.getContext('2d');
-  c.setTransform(2, 0, 0, 2, 0, TOP * 2);
-  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-
-  const tones = ['#d9a66b', '#d09a5f', '#dcab73', '#cc955a'];
-  for (let y = -TOP, i = 0; y < H + TOP; y += 34, i++) {             // planks
-    box(0, y, W, 34, tones[i % 4], c);
-    for (let g = 0; g < 5; g++) { const gy = y + 4 + rnd() * 26; line([[0, gy], [W, gy + rnd() * 4 - 2]], 1, rnd() > .5 ? '#ffffff14' : '#7a4a2014', c); }
-    box(0, y, W, 1.5, '#8a5a2c55', c);
-    for (let x = (i * 151) % 260 - 260; x < W; x += 260) box(x, y, 1.5, 34, '#8a5a2c55', c);
-  }
-  const light = c.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 620);
-  light.addColorStop(0, '#fff6e030'); light.addColorStop(1, '#3a1e0a55');
-  c.fillStyle = light; c.fillRect(0, -TOP, W, H + TOP * 2);
-  c.filter = 'blur(18px)';                                              // ceiling lights shining on the varnish
-  for (const [x, y] of [[150, 40], [490, 40], [150, 720], [490, 720]]) { c.fillStyle = '#fff8e638'; c.beginPath(); c.ellipse(x, y, 60, 22, 0, 0, 7); c.fill(); }
-  c.filter = 'none';
-
-  for (const x of [8, W - 30]) {                                       // side boards
-    c.filter = 'blur(6px)'; box(x + 6, T - 32, 22, B - T + 76, '#2a14064d', c); c.filter = 'none';
-    const g = c.createLinearGradient(x, 0, x + 22, 0); g.addColorStop(0, '#1d4f8a'); g.addColorStop(1, '#123762');
-    c.fillStyle = g; c.beginPath(); c.roundRect(x, T - 40, 22, B - T + 80, 4); c.fill();
-    box(x, T - 40, 22, 3, '#ffffff55', c);
-    c.save(); c.translate(x + 11, H / 2); c.rotate(x < W / 2 ? -Math.PI / 2 : Math.PI / 2);
-    c.font = '800 13px Rubik, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffffd0';
-    for (const o of [-190, 0, 190]) c.fillText(o ? 'Ping pong cup' : 'Haoran vs Vir', o, 1);
-    c.restore();
-  }
-
-  c.filter = 'blur(14px)'; c.fillStyle = '#3a1e0a70'; c.beginPath(); c.roundRect(L + 10, T + 16, R - L + 4, B - T + 10, 10); c.fill();   // table shadow
-  c.filter = 'blur(4px)'; c.fillStyle = '#2a140660'; c.fillRect(L + 4, B + 6, R - L, 10); c.filter = 'none';
-  box(L, B, R - L, 11, '#0f3866', c); box(L, B + 9, R - L, 2, '#0a284a', c);                        // front edge
-  const top = c.createLinearGradient(L, T, R, B); top.addColorStop(0, '#2f7bd0'); top.addColorStop(1, '#1a539b');
-  c.fillStyle = top; c.fillRect(L, T, R - L, B - T);
-  c.fillStyle = '#ffffff10'; c.beginPath(); c.moveTo(L + 120, T); c.lineTo(L + 260, T); c.lineTo(L + 60, B); c.lineTo(L, B); c.lineTo(L, T + 300); c.fill();
-  c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(L + 3, T + 3, R - L - 6, B - T - 6);
-  box(W / 2 - 1, T, 2, B - T, '#ffffffb8', c);
-
-  const net = H / 2;
-  c.filter = 'blur(5px)'; c.fillStyle = '#00000050'; c.fillRect(L - 8, net + 6, R - L + 22, 10); c.filter = 'none';
-  box(L - 16, net - 6, R - L + 32, 12, '#0d2340d8', c);
-  c.save(); c.beginPath(); c.rect(L - 16, net - 6, R - L + 32, 12); c.clip();
-  for (let x = L - 16; x < R + 16; x += 5) line([[x, net - 6], [x + 6, net + 6]], 1, '#ffffff38', c);
-  for (let x = L - 16; x < R + 22; x += 5) line([[x, net - 6], [x - 6, net + 6]], 1, '#ffffff38', c);
-  c.restore();
-  box(L - 16, net - 7, R - L + 32, 3.5, '#fff', c);
-  for (const x of [L - 24, R + 14]) {                                  // posts and clamps
-    c.fillStyle = '#2a2724'; c.beginPath(); c.roundRect(x, net - 10, 10, 20, 3); c.fill();
-    box(x + 2, net - 8, 3, 16, '#ffffff40', c);
-  }
-}
-buildArena();
-document.fonts?.ready.then(buildArena);
-
-function draw() {
-  ctx.save();
-  if (shake) ctx.translate((Math.random() - .5) * shake * 2, (Math.random() - .5) * shake * 2);
-  drawScene();
-  ctx.restore();
-}
-
-function drawScene() {
-  ctx.clearRect(-20, -TOP - 20, W + 40, H + TOP * 2 + 40);
-  ctx.drawImage(arena, 0, -TOP, W, H + TOP * 2);
-  const net = H / 2;
-  if (coin) drawCoin(coin.x, coin.y);
-  for (const p of players) {
-    if (p.wall) { const y = p.dir > 0 ? T - 8 : B; box(L - 8, y, R - L + 16, 8, '#ffd34d'); box(L - 8, y, R - L + 16, 2, '#fff'); }
-    if (p.dash > 0) for (const o of [-16, 0, 16]) line([[p.dashFrom, p.y + o], [p.x, p.y + o]], 14 * p.dash, '#ffe14d');
-  }
-  for (const p of players) drawPetAt(p);
-  players.forEach(drawPlayer);
-
-  const h = height();
-  const flown = Math.abs(ball.y - ball.y0);
-  if (ball.fx === 'ghost' && flown > 130 && flown < 420) ctx.globalAlpha = .07;
-  if (ball.fx === 'fire' || ball.fx === 'curve') for (let i = 9; i > 0; i--) {
-    const t = i * .014;
-    disc(ball.x - ball.vx * t, ball.y - ball.vy * t, (9 + h * .1) * (1.5 - i * .13), ball.fx === 'curve' ? '#ff9dcb70' : i > 5 ? '#e8641b90' : '#ffc02eb0');
-  }
-  if (state === 'play' && !ball.fx) for (let i = 4; i > 0; i--) disc(ball.x - ball.vx * i * .012, ball.y - ball.vy * i * .012, 8 - i, '#ffffff24');
-  softShadow(ctx, ball.x + h * .6, ball.y + h * .8, 12 + h * .15, 10 + h * .12, Math.max(.18, .5 - h * .008));
-  const rad = 9 + h * .1;
-  if (ball.fx === 'fire') disc(ball.x, ball.y, rad + 7, '#ffb34766');
-  orb(ctx, ball.x, ball.y, rad, rad, '#f3ede2');
-  disc(ball.x - rad * .38, ball.y - rad * .42, rad * .22, '#ffffffe0');
-  ctx.globalAlpha = 1;
-
-  for (const o of parts) { ctx.globalAlpha = Math.min(1, o.life * 3); disc(o.x, o.y, o.size, o.color); }
-  ctx.globalAlpha = 1;
-  ctx.font = '800 26px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const o of pops) {
-    ctx.globalAlpha = Math.min(1, o.life * 2); ctx.lineWidth = 6; ctx.strokeStyle = '#1d1a16'; ctx.strokeText(o.text, o.x, o.y);
-    ctx.fillStyle = '#ffd34d'; ctx.fillText(o.text, o.x, o.y);
-  }
-  ctx.globalAlpha = 1;
-
-  const text = paused ? 'Paused: press any key' : message;
-  if (cut) { drawCut(); return; }
-  if (text) {
-    ctx.font = '800 28px Rubik, system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(text).width + 48;
-    ctx.fillStyle = '#00000040'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2 + 4, net - 25, w, 60, 14); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, net - 30, w, 60, 14); ctx.fill();
-    box(W / 2 - w / 2 + 14, net + 24, w - 28, 3, server ? '#c92a2a' : '#1d1a16');
-    ctx.fillStyle = '#1d1a16'; ctx.fillText(text, W / 2, net + 2);
-  }
-}
-
-// ---- Shop window ----
-const dlg = document.getElementById('dlg');
-// Both shelves work the same way; own/use name the fields in bank
-const SHELVES = [
-  { el: 'rackets', list: RACKETS, own: 'owned', use: 'using', text: k => `<p>${k.info}</p><p><b class="pw">${k.title}</b><br>${k.does}</p>`,
-    draw(c, k) { c.translate(60, 50); c.scale(.88, .88); drawRacket(c, k, '#1d1a16'); }, swap: clearPowers },
-  { el: 'heroes', list: HEROES, own: 'heroOwned', use: 'heroUsing', text: h => `<p>${h.does}</p><p>Inspired by ${h.from}</p>`,
-    draw(c, h) { c.translate(60, h.id === 'fox' ? 46 : 60); c.scale(.66, .66); drawHero(c, h.id, .3); }, swap(p) { p.rage = p.awake = 0; } }
-];
-for (const f of SHELVES) {
-  const el = document.getElementById(f.el);
-  el.innerHTML = f.list.map(k => `<div class="item"><canvas width="240" height="240"></canvas>
-  <b>${k.name}</b>${f.text(k)}<p>${k.price ? k.price + ' coins' : 'Free'}</p>
-  <div class="buy"><button id="b0-${k.id}"></button><button id="b1-${k.id}"></button></div></div>`).join('');
-  el.querySelectorAll('canvas').forEach((v, i) => { const c = v.getContext('2d'); c.scale(2, 2); f.draw(c, f.list[i]); });
-}
-
-function showShop() {
-  for (const f of SHELVES) for (const k of f.list) for (const i of [0, 1]) {
-    const b = document.getElementById(`b${i}-${k.id}`), owned = bank[f.own][i].includes(k.id), on = bank[f.use][i] === k.id;
-    b.textContent = `${players[i].side}: ${on ? 'using' : owned ? 'use' : 'buy'}`;
-    b.className = on ? 'on' : '';
-    b.disabled = !owned && bank.coins[i] < k.price;
-    b.onclick = () => {
-      if (!bank[f.own][i].includes(k.id)) {
-        if (bank.coins[i] < k.price) return;
-        bank.coins[i] -= k.price; bank[f.own][i].push(k.id); sound(880);
-      }
-      if (bank[f.use][i] !== k.id) f.swap(players[i]);         // a new choice starts uncharged
-      bank[f.use][i] = k.id; saveBank(); showShop();
-    };
-  }
-}
-document.getElementById('shop').addEventListener('click', e => {
-  keys.clear(); e.currentTarget.blur(); showShop(); dlg.showModal();
-});
-document.getElementById('close').addEventListener('click', () => dlg.close());
-dlg.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
-
-// ---- Accounts window ----
-const acc = document.getElementById('acc'), codeBox = document.getElementById('code');
-const note = text => { document.getElementById('note').textContent = text; };
-const pack = a => 'PP1.' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a))));
-function unpack(text) {
-  const raw = text.replace(/\s/g, '');
-  if (!raw.startsWith('PP1.')) throw new Error('not a save code');
-  const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.slice(4)), c => c.charCodeAt(0))));
-  if (!a || typeof a !== 'object' || !a.id || !a.name) throw new Error('not an account');
-  return cleanAccount(a, 'Player');
-}
-let sure = '';                  // which risky button was pressed once already
-
-function takeSeat(i, id) {
-  saveBank();
-  if (book.seats[1 - i] === id) book.seats.reverse(); else book.seats[i] = id;
-  sitDown(); newGame(); showAccounts();
-  note(`${players[i].name} now plays as ${players[i].side}. A new match is ready.`);
-}
-
-function showAccounts() {
-  const focus = document.activeElement?.id;
-  document.getElementById('people').replaceChildren(...book.accounts.map(a => {
-    const card = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'), row = document.createElement('div');
-    card.className = 'person'; row.className = 'row'; h.textContent = a.name;
-    p.textContent = `${a.coins} coins, ${a.wins} ${a.wins === 1 ? 'win' : 'wins'} in ${a.games} ${a.games === 1 ? 'match' : 'matches'}, ${a.owned.length} of ${RACKETS.length} rackets, ${a.heroOwned.length} of ${HEROES.length} awakenings, ${a.chars.length} of ${CHARS.length} characters, ${a.flows.length} of ${FLOWS.length} flows, ${a.pets.length} of ${PETS.length} pets`;
-    const button = (id, text, look, off, click) => {
-      const b = document.createElement('button');
-      b.id = id + a.id; b.textContent = text; b.className = look; b.disabled = off; b.onclick = click; row.append(b);
-    };
-    for (const i of [0, 1]) {
-      const here = book.seats[i] === a.id;
-      button('seat' + i, here ? `Playing as ${players[i].side}` : `Play as ${players[i].side}`, (i ? 'r' : '') + (here ? ' on' : ''), here, () => takeSeat(i, a.id));
-    }
-    button('copy', 'Copy save code', 'plain', false, async () => {
-      const code = pack(a);
-      try { await navigator.clipboard.writeText(code); note(`Save code for ${a.name} copied.`); }
-      catch { codeBox.value = code; codeBox.focus(); codeBox.select(); note(`The save code for ${a.name} is in the box below. Copy it from there.`); }
-    });
-    button('del', sure === 'del' + a.id ? 'Really delete?' : 'Delete', 'plain', book.seats.includes(a.id), () => {
-      if (sure !== 'del' + a.id) { sure = 'del' + a.id; showAccounts(); return; }
-      sure = ''; book.accounts = book.accounts.filter(b => b !== a); saveBank(); showAccounts(); note(`${a.name} was deleted.`);
-    });
-    card.append(h, p, row); return card;
-  }));
-  if (focus) document.getElementById(focus)?.focus();
-}
-
-document.getElementById('newacc').addEventListener('submit', e => {
-  e.preventDefault();
-  const box = document.getElementById('accinput'), name = box.value.trim();
-  if (!name) { note('Type a name first.'); box.focus(); return; }
-  if (book.accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) { note(`There is already an account called ${name}.`); return; }
-  book.accounts.push(cleanAccount({ name }, 'Player')); box.value = ''; saveBank(); showAccounts();
-  note(`Account ${name} created. Pick Black or Red to play with it.`);
-});
-codeBox.addEventListener('input', () => { sure = ''; });
-document.getElementById('load').addEventListener('click', () => {
-  let a;
-  try { a = unpack(codeBox.value); } catch { note('That save code does not work. Check that you copied all of it.'); return; }
-  const at = book.accounts.findIndex(b => b.id === a.id);
-  if (at >= 0 && sure !== 'load') { sure = 'load'; note(`This replaces the progress ${book.accounts[at].name} has here. Press Load code again to go ahead.`); return; }
-  sure = ''; codeBox.value = '';
-  if (at >= 0) book.accounts[at] = a; else book.accounts.push(a);
-  sitDown(); saveBank(); showAccounts(); note(`${a.name} loaded.`);
-});
-document.getElementById('accounts').addEventListener('click', e => {
-  keys.clear(); e.currentTarget.blur(); sure = ''; showAccounts();
-  note(canSave ? '' : 'This browser is blocking saves. Copy your save codes before you close the page.');
-  acc.showModal();
-});
-document.getElementById('accclose').addEventListener('click', () => acc.close());
-acc.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
-// The game is open in two tabs: take over what the other one saved
-addEventListener('storage', e => {
-  if (e.key !== KEY || !e.newValue) return;
-  try { loadBook(JSON.parse(e.newValue)); } catch { return; }
-  for (const i of [0, 1]) for (const id of ['m', 'w']) document.getElementById(id + i).textContent = bank.coins[i];
-  if (acc.open) showAccounts();
-  if (dlg.open) showShop();
-  if (sum.open) showSummon();
-});
-
-// ---- Summon window ----
-const sum = document.getElementById('sum'), gotBox = document.getElementById('got');
-const BANNERS = [
-  { key: 'char', title: 'Characters', one: 'character', list: CHARS, own: 'chars', use: 'char', pulls: 'charPulls', pity: 'charPity', shelf: 'chars',
-    draw(c, k, t, i) { c.translate(60, 60); c.scale(1.15, 1.15); drawChar(c, k, players[i].shirt); } },
-  { key: 'flow', title: 'Flows', one: 'flow', list: FLOWS, own: 'flows', use: 'flow', pulls: 'flowPulls', pity: 'flowPity', shelf: 'flows',
-    draw(c, k, t, i) { c.translate(60, 60); c.scale(.68, .68); drawFlow(c, k, t); drawChar(c, person(players[i]), players[i].shirt); } },
-  { key: 'pet', title: 'Pets', one: 'pet', list: PETS, own: 'pets', use: 'pet', pulls: 'petPulls', pity: 'petPity', shelf: 'pets',
-    draw(c, k, t) { softShadow(c, 64, 70, 40, 34, .35); c.translate(60, 66); c.scale(1.45, 1.45); drawPet(c, k, t); } }
-];
-let buyer = 0;                  // which player is summoning
-
-function rollOne(b, i) {
-  bank[b.pulls][i]++; bank[b.pity][i]++;
-  let rarity = 'Legendary';
-  if (bank[b.pity][i] < PITY) {
-    let n = Math.random() * 100;
-    for (const name of ['Common', 'Rare', 'Epic', 'Legendary']) { rarity = name; if ((n -= RARITY[name].odds) < 0) break; }
-  }
-  if (rarity === 'Legendary') bank[b.pity][i] = 0;
-  const pool = b.list.filter(k => k.rarity === rarity), item = pool[Math.floor(Math.random() * pool.length)];
-  const isNew = !bank[b.own][i].includes(item.id);
-  if (isNew) bank[b.own][i].push(item.id); else bank.coins[i] += REFUND;
-  return { item, tag: isNew ? 'New!' : `Repeat: ${REFUND} coins back` };
-}
-
-function summon(b, times) {
-  const i = buyer, free = times === 1 && bank[b.pulls][i] === 0, cost = free ? 0 : times === 5 ? SUMMON5 : SUMMON;
-  if (bank.coins[i] < cost) return;
-  bank.coins[i] -= cost;
-  const got = Array.from({ length: times }, () => rollOne(b, i));
-  saveBank(); showSummon();
-  gotBox.replaceChildren(...got.map((g, n) => { const el = itemCard(b, g.item, g.tag); el.style.animationDelay = n * .18 + 's'; return el; }));
-  gotBox.scrollIntoView({ block: 'center' });
-  got.forEach((g, n) => setTimeout(() => sound(g.item.rarity === 'Legendary' ? 1180 : g.item.rarity === 'Epic' ? 880 : 560), n * 180));
-}
-
-function itemCard(b, k, tag) {
-  const i = buyer, owned = bank[b.own][i].includes(k.id), on = bank[b.use][i] === k.id, look = RARITY[k.rarity];
-  const el = document.createElement('div');
-  el.className = 'item' + (owned ? '' : ' locked');
-  el.innerHTML = `<canvas width="240" height="240"></canvas><span class="tag" style="--tag:${look.color};--tagink:${look.ink || '#fff'}">${k.rarity}</span>
-    <b>${k.name}</b><p>${k.does}</p>${tag ? `<p><b class="pw">${tag}</b></p>` : ''}<div class="row"><button class="${i ? 'r' : ''}${on ? ' on' : ''}">${on ? 'Using' : owned ? 'Use' : 'Not found yet'}</button></div>`;
-  const c = el.querySelector('canvas').getContext('2d'), btn = el.querySelector('button');
-  c.scale(2, 2); b.draw(c, k, .4, i);
-  if (!tag) btn.id = 'use-' + k.id;
-  btn.disabled = !owned || on;
-  btn.onclick = () => {
-    bank[b.use][i] = k.id; players[i].energy = Math.min(players[i].energy, charge(players[i]));
-    saveBank(); showSummon();
-    if (tag) { btn.textContent = 'Using'; btn.disabled = true; }
-  };
-  return el;
-}
-
-function showSummon() {
-  const i = buyer, focus = document.activeElement?.id;
-  for (const n of [0, 1]) {
-    const b = document.getElementById('sum' + n);
-    b.textContent = `${players[n].name} (${players[n].side}): ${bank.coins[n]} coins`; b.classList.toggle('on', n === i); b.setAttribute('aria-pressed', n === i);
-  }
-  document.getElementById('banners').innerHTML = BANNERS.map(b => {
-    const free = bank[b.pulls][i] === 0, left = PITY - bank[b.pity][i];
-    return `<div class="panel"><h3>${b.title}</h3><p>Common 55%, Rare 28%, Epic 13%, Legendary 4%. ${left <= 1 ? 'Your next summon is a sure Legendary.' : `A Legendary is certain within ${left} summons.`}</p>
-      <div class="row"><button id="one-${b.key}" class="${i ? 'r' : ''}" ${!free && bank.coins[i] < SUMMON ? 'disabled' : ''}>${free ? 'First one free' : `Summon 1: ${SUMMON} coins`}</button>
-      <button id="five-${b.key}" class="${i ? 'r' : ''}" ${bank.coins[i] < SUMMON5 ? 'disabled' : ''}>Summon 5: ${SUMMON5} coins</button></div></div>`;
-  }).join('');
-  for (const b of BANNERS) {
-    document.getElementById('one-' + b.key).onclick = () => summon(b, 1);
-    document.getElementById('five-' + b.key).onclick = () => summon(b, 5);
-    document.getElementById(b.shelf).replaceChildren(...b.list.map(k => itemCard(b, k)));
-  }
-  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
-}
-for (const n of [0, 1]) document.getElementById('sum' + n).addEventListener('click', () => { buyer = n; gotBox.replaceChildren(); showSummon(); });
-document.getElementById('summon').addEventListener('click', e => {
-  keys.clear(); e.currentTarget.blur(); gotBox.replaceChildren(); showSummon(); sum.showModal(); sum.scrollTop = 0;
-});
-document.getElementById('sumclose').addEventListener('click', () => sum.close());
-sum.addEventListener('close', () => { document.activeElement?.blur(); if (state === 'play') paused = true; });
-
-// ---- Stats window after a match ----
-const statsBox = document.getElementById('stats');
-let lastMatch = null;
-const kmh = v => Math.round(v * .085);           // ball speed on screen to a believable km/h
-function showStats() {
-  const m = lastMatch; if (!m || inMenu()) return;
-  const [a, b] = m.score, mins = Math.floor(m.time / 60), secs = String(Math.round(m.time % 60)).padStart(2, '0');
-  document.getElementById('statsname').textContent = `${m.names[m.winner]} wins ${Math.max(a, b)}–${Math.min(a, b)}`;
-  document.getElementById('statsline').textContent = `Match time ${mins}:${secs}. Longest rally: ${m.best} ${m.best === 1 ? 'hit' : 'hits'}.`;
-  m.names.forEach((n, i) => { document.getElementById('st' + i).textContent = n; });
-  const rows = [
-    ['Points', m.points], ['Hits', m.hits], ['Aces', m.aces], ['Fastest shot (km/h)', m.fastest.map(kmh)],
-    ['Abilities used', m.abilities], ['Awakenings', m.awakens], ['Table coins grabbed', m.table],
-    ['Coins from points and bonuses', m.earned],
-    ['Hit coins', m.hits.map((h, i) => `${h} × ¼ = ${fmtQuarter(m.quarter[i])} → ${m.paid[i]}`), true],
-    ['Coins this match', m.earned.map((e, i) => e + m.paid[i]), true]
-  ];
-  const tbody = document.getElementById('statsrows'); tbody.replaceChildren();
-  for (const [label, vals, plain] of rows) {
-    const tr = tbody.insertRow(); tr.insertCell().textContent = label;
-    vals.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (!plain && v > vals[1 - i]) td.className = 'lead'; });
-  }
-  statsBox.showModal(); document.getElementById('again').focus();
-}
-document.getElementById('statsclose').addEventListener('click', () => statsBox.close());
-document.getElementById('again').addEventListener('click', () => { statsBox.close(); newGame(); });
-statsBox.addEventListener('close', () => document.activeElement?.blur());
-
-let audio;
-function sound(freq) {
-  try {
-    audio ??= new AudioContext();
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.frequency.value = freq; o.connect(g).connect(audio.destination);
-    g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
-    o.start(t); o.stop(t + .1);
-  } catch { /* the game works without sound */ }
-}
-
-function press(code) {
-  if (paused) { paused = false; return; }
-  keys.add(code);
-  for (const p of players) { if (p.hit === code) swing(p); if (p.special === code) useAbility(p); if (p.awaken === code) awaken(p); }
-}
-
-addEventListener('keydown', e => {
-  if (inMenu()) return;
-  if (codes.has(e.code)) e.preventDefault();     // stop arrows scrolling the page
-  if (!e.repeat && (paused || codes.has(e.code))) press(e.code);
-});
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); if (state === 'play') paused = true; });
-for (const b of document.querySelectorAll('[data-k]')) {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); window.focus(); press(b.dataset.k); });
-  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(type, () => keys.delete(b.dataset.k));
-}
-document.getElementById('c').addEventListener('pointerdown', () => { window.focus(); paused = false; });
-document.getElementById('new').addEventListener('click', e => { newGame(); e.currentTarget.blur(); });
-
-let last = performance.now();
-function frame(now) {
-  let dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (!paused && !inMenu()) updateFx(dt);
-  if (!paused && !inMenu()) for (; dt > 0; dt -= 1 / 120) update(Math.min(dt, 1 / 120));
-  draw(); showPower();
-  requestAnimationFrame(frame);
-}
-
-let started = false;
-function start(saved) {
-  if (started) return;
-  started = true;
-  loadBook(saved?.book);
-  const left = book.score;                       // carry on with an unfinished match
-  newGame();
-  if (left[0] + left[1] > 0 && !(Math.max(...left) >= WIN && Math.abs(left[0] - left[1]) >= 2)) {
-    score = [...left]; book.score = [...left]; saveBank(); startServe();
-  }
-  requestAnimationFrame(frame);
-}
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ book }));
-hot?.ready ? hot.ready(start) : start(hot?.data);
-setTimeout(() => start(), 1500);       // start anyway if the page around the game never answers
+$('#bag').addEventListener('change',e=>{if(e.target.id==='shipsel'){S.ship=e.target.value;keep();bag();again($('#bagbody'),'#shipsel')}});
+function route(){const h=location.hash.slice(1);$('#bag').open&&$('#bag').close();h==='shop'?shop():h==='saved'?saved():detail(find(h)||P[0]);scrollTo(0,0)}
+addEventListener('hashchange',()=>{route();$('#main').focus({preventScroll:true})});
+keep();route();
 }
 </script>
 </body>
